@@ -8,6 +8,8 @@
 
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
   <script>
     tailwind.config = {
       darkMode: 'class',
@@ -120,9 +122,23 @@ body {
 }
 
 /* ---------- Category tile hover ---------- */
+.category-slider { scroll-padding-inline: .25rem; cursor: grab; touch-action: pan-y; user-select: none; }
+.category-slider.is-dragging { cursor: grabbing; scroll-snap-type: none; }
+.category-slider:focus-visible { outline: 2px solid #16a34a; outline-offset: 4px; }
 .category-tile {
+  flex: 0 0 210px;
+  scroll-snap-align: start;
   transition: transform .25s ease, box-shadow .25s ease;
 }
+@media (min-width: 640px) { .category-tile { flex-basis: 250px; } }
+.category-slider-arrow {
+  display: grid; width: 2.5rem; height: 2.5rem; flex: none; place-items: center;
+  border: 1px solid #d1d5db; border-radius: 999px; background: #fff; color: #374151;
+  font-size: 1.35rem; line-height: 1; transition: background .2s, border-color .2s, transform .2s;
+}
+.category-slider-arrow:hover { transform: translateY(-1px); border-color: #16a34a; background: #f0fdf4; }
+.dark .category-slider-arrow { border-color: #374151; background: #111827; color: #e5e7eb; }
+.dark .category-slider-arrow:hover { border-color: #16a34a; background: #052e16; }
 .category-tile:hover {
   transform: translateY(-4px) scale(1.02);
   box-shadow: 0 8px 24px rgba(0,0,0,.10);
@@ -209,6 +225,52 @@ body {
   box-shadow: 0 0 0 3px rgba(22,163,74,.25);
 }
 
+/* Live product and category suggestions */
+.search-suggestions {
+  position: absolute;
+  z-index: 80;
+  top: calc(100% + .5rem);
+  left: 0;
+  right: 0;
+  max-height: min(60vh, 25rem);
+  overflow-y: auto;
+  border: 1px solid #e5e7eb;
+  border-radius: 1rem;
+  background: #fff;
+  box-shadow: 0 16px 35px rgba(15, 23, 42, .16);
+  padding: .35rem;
+}
+.dark .search-suggestions {
+  border-color: #374151;
+  background: #111827;
+}
+.search-suggestion {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: .65rem;
+  border: 0;
+  border-radius: .7rem;
+  background: transparent;
+  padding: .7rem .8rem;
+  color: #374151;
+  text-align: left;
+  cursor: pointer;
+}
+.search-suggestion:hover,
+.search-suggestion:focus-visible {
+  background: #f0fdf4;
+  outline: none;
+}
+.dark .search-suggestion { color: #e5e7eb; }
+.dark .search-suggestion:hover,
+.dark .search-suggestion:focus-visible { background: #064e3b; }
+.search-suggestion-copy { min-width: 0; flex: 1; }
+.search-suggestion-title { display: block; overflow: hidden; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+.search-suggestion-meta { display: block; margin-top: .1rem; color: #6b7280; font-size: .78rem; }
+.dark .search-suggestion-meta { color: #9ca3af; }
+.search-suggestion-price { flex-shrink: 0; font-size: .85rem; font-weight: 700; }
+
 /* ---------- Skeleton loader (unused but handy) ---------- */
 .skeleton {
   background: linear-gradient(90deg, #e5e7eb 25%, #f3f4f6 50%, #e5e7eb 75%);
@@ -260,19 +322,52 @@ html.dark ::-webkit-scrollbar-thumb { background: #374151; }
 .dark .profile-card { border-color: #374151; background: #111827; }
 .profile-card h2 { margin: 0; font-size: 1rem; font-weight: 750; }
 .profile-value { margin: .55rem 0 0; color: #4b5563; font-size: 1rem; overflow-wrap: anywhere; }
+.profile-card-topline { display:flex; align-items:center; justify-content:space-between; gap:1rem; }
+.profile-edit-button { border:1px solid #bbf7d0; border-radius:999px; background:#f0fdf4; padding:.45rem .85rem; color:#166534; font:inherit; font-size:.72rem; font-weight:750; cursor:pointer; }
+.profile-edit-button:hover { border-color:#16a34a; background:#dcfce7; }
+.profile-edit-dialog { width:min(440px,calc(100vw - 2rem)); margin:auto; border:0; border-radius:1.2rem; padding:1.4rem; color:#1f2937; box-shadow:0 24px 70px #0b221566; }
+.profile-edit-dialog::backdrop { background:rgba(3,7,18,.68); backdrop-filter:blur(4px); }
+.profile-edit-dialog label { display:grid; gap:.4rem; margin:1rem 0; font-size:.82rem; font-weight:650; }
+.profile-edit-dialog input { width:100%; box-sizing:border-box; border:1px solid #d1d5db; border-radius:.7rem; padding:.75rem .85rem; font:inherit; }
+.dark .profile-edit-button { border-color:#166534; background:#052e16; color:#86efac; }
+.dark .profile-edit-dialog { background:#111827; color:#f3f4f6; }
+.dark .profile-edit-dialog input { border-color:#374151; background:#1f2937; color:#f9fafb; }
 .dark .profile-value { color: #d1d5db; }
 .profile-orders-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .profile-orders-heading h2 { font-size: 1.15rem; }
 .sample-badge { border-radius: 999px; background: #fef3c7; padding: .35rem .65rem; color: #92400e; font-size: .62rem; font-weight: 800; letter-spacing: .04em; }
 .past-orders-list { display: grid; gap: .75rem; margin-top: 1rem; }
-.past-order { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; border: 1px solid #e5e7eb; border-radius: .9rem; padding: 1rem; }
+.past-order { display: flex; min-width: 0; border: 1px solid #e5e7eb; border-radius: .9rem; padding: 1rem; }
 .dark .past-order { border-color: #374151; }
-.order-number { margin: 0; color: #6b7280; font-size: .75rem; }
-.order-status { margin: .35rem 0 0; color: #15803d; font-size: .9rem; font-weight: 700; }
-.order-items { margin: .25rem 0 0; color: #6b7280; font-size: .82rem; line-height: 1.4; }
+.past-order-main { min-width: 0; width: 100%; }
+.past-order-head { display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem; }
+.order-number { margin: 0; color: #6b7280; font-size: .75rem; overflow-wrap: anywhere; }
+.order-status-badge { display: inline-flex; margin-top: .45rem; border-radius: 999px; padding: .25rem .6rem; font-size: .7rem; font-weight: 750; }
+.order-items { margin: .4rem 0 0; color: #6b7280; font-size: .82rem; line-height: 1.4; overflow-wrap: anywhere; }
 .dark .order-number, .dark .order-items { color: #9ca3af; }
-.dark .order-status { color: #86efac; }
 .order-total { flex: none; font-size: .95rem; }
+.past-order-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .85rem; }
+.cancel-order-prompt { margin-top: .9rem; border: 1px solid #fecaca; border-radius: .9rem; background: #fff7f7; padding: .85rem; }
+.cancel-reason-option { display:flex; align-items:flex-start; gap:.75rem; border:1px solid #e5e7eb; border-radius:.85rem; background:#fff; padding:.9rem 1rem; color:#374151; font-size:.9rem; cursor:pointer; }
+.cancel-reason-option:has(input:checked) { border-color:#16a34a; background:#f0fdf4; }
+.cancel-reason-option input { margin-top:.2rem; accent-color:#16a34a; }
+.dark .cancel-reason-option { border-color:#374151; background:#111827; color:#e5e7eb; }
+.dark .cancel-reason-option:has(input:checked) { border-color:#16a34a; background:#052e16; }
+.dark .cancel-order-prompt { border-color: #7f1d1d; background: #2b1114; }
+.order-action-button { min-height: 2.25rem; border: 1px solid #d1d5db; border-radius: 999px; background: #fff; padding: .45rem .8rem; color: #374151; font: inherit; font-size: .73rem; font-weight: 700; cursor: pointer; transition: background .2s, border-color .2s; }
+.order-action-button:hover { border-color: #16a34a; background: #f0fdf4; }
+.order-action-button.is-danger { border-color: #fecaca; color: #b91c1c; }
+.order-action-button.is-primary { border-color: #bbf7d0; color: #166534; }
+.order-action-button.is-primary:hover { border-color: #16a34a; background: #f0fdf4; }
+.dark .order-action-button.is-primary { border-color: #166534; color: #86efac; }
+.order-action-button.is-danger:hover { border-color: #ef4444; background: #fef2f2; }
+.dark .order-action-button { border-color: #374151; background: #1f2937; color: #e5e7eb; }
+.dark .order-action-button:hover { border-color: #16a34a; background: #052e16; }
+.dark .order-action-button.is-danger { border-color: #7f1d1d; color: #fca5a5; }
+.dark .order-action-button.is-danger:hover { background: #450a0a; }
+.order-action-dialog { max-height: 90vh; overflow-y: auto; margin: auto; color: #1f2937; }
+.order-action-dialog::backdrop { background: rgba(3,7,18,.68); backdrop-filter: blur(4px); }
+.dark .order-action-dialog { color: #f3f4f6; background: #111827; }
 .profile-note { margin: .8rem 0 0; color: #9ca3af; font-size: .72rem; }
 @media (max-width: 480px) {
   .profile-topbar { min-height: 60px; padding-inline: 1rem; }
@@ -286,11 +381,12 @@ html.dark ::-webkit-scrollbar-thumb { background: #374151; }
 .onefile-profile-screen { flex-direction:column; background:#f5f7f3; }
 .onefile-product-screen { flex-direction:column; background:#f5f7f3; }
 .onefile-category-screen { flex-direction:column; background:#f5f7f3; }
+.onefile-cancel-screen { flex-direction:column; background:#f5f7f3; }
 .onefile-product-screen.is-active,.onefile-category-screen.is-active { z-index:80; }
 .onefile-profile-screen .profile-main { flex:1; }
-.dark .onefile-screen,.dark .onefile-profile-screen,.dark .onefile-product-screen,.dark .onefile-category-screen { background:#030712; }
-body.product-page-route > :not(.onefile-screen):not(#cart-overlay):not(#toast-container):not(#checkout-dialog):not(script) { display:none !important; }
-body.product-page-route > .onefile-screen:not(#onefile-product-screen):not(#onefile-category-screen):not(#onefile-search-screen) { display:none !important; }
+.dark .onefile-screen,.dark .onefile-profile-screen,.dark .onefile-product-screen,.dark .onefile-category-screen,.dark .onefile-cancel-screen { background:#030712; }
+body.product-page-route > :not(.onefile-screen):not(#cart-overlay):not(#toast-container):not(#checkout-dialog):not(#order-action-dialog):not(script) { display:none !important; }
+body.product-page-route > .onefile-screen:not(#onefile-product-screen):not(#onefile-category-screen):not(#onefile-search-screen):not(#onefile-order-screen):not(#onefile-cancel-screen) { display:none !important; }
 #checkout-dialog::backdrop { background:rgba(3,7,18,.68); backdrop-filter:blur(4px); }
 .checkout-label { display:block; color:#374151; font-size:.82rem; font-weight:650; }
 .dark .checkout-label { color:#e5e7eb; }
@@ -333,6 +429,7 @@ body.product-page-route > .onefile-screen:not(#onefile-product-screen):not(#onef
           <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
           <input id="search-input" type="search" placeholder="Search for groceries…" class="search-input w-full pl-10 pr-20 py-2.5 rounded-full border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 dark:text-gray-200 text-sm focus:border-green-500 dark:focus:border-green-400 focus:ring-0 focus:bg-white dark:bg-gray-800 dark:focus:bg-gray-700 transition" aria-label="Search products"/>
           <button type="button" onclick="searchProductFromButton('search-input')" class="absolute right-1 top-1/2 -translate-y-1/2 rounded-full bg-green-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-green-700">Search</button>
+          <div id="desktop-search-suggestions" class="search-suggestions hidden" role="listbox" aria-label="Search suggestions"></div>
         </div>
       </div>
 
@@ -371,8 +468,9 @@ body.product-page-route > .onefile-screen:not(#onefile-product-screen):not(#onef
     <div id="mobile-search-area" class="md:hidden border-t border-gray-100 dark:border-gray-800 py-2">
       <div class="relative">
         <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-        <input id="mobile-search-input" type="search" placeholder="Search products or browse categories…" class="search-input w-full pl-10 pr-20 py-2.5 rounded-full border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 dark:text-gray-200 text-sm focus:border-green-500 dark:focus:border-green-400 focus:ring-0 focus:bg-white dark:focus:bg-gray-700 transition" aria-label="Search products or browse categories" aria-controls="mobile-menu" aria-expanded="false"/>
+        <input id="mobile-search-input" type="search" placeholder="Search products or browse categories…" class="search-input w-full pl-10 pr-20 py-2.5 rounded-full border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 dark:text-gray-200 text-sm focus:border-green-500 dark:focus:border-green-400 focus:ring-0 focus:bg-white dark:focus:bg-gray-700 transition" aria-label="Search products or browse categories" aria-controls="mobile-search-suggestions mobile-menu" aria-autocomplete="list" aria-expanded="false"/>
         <button type="button" onclick="searchProductFromButton('mobile-search-input')" class="absolute right-1 top-1/2 -translate-y-1/2 rounded-full bg-green-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-green-700">Search</button>
+        <div id="mobile-search-suggestions" class="search-suggestions hidden" role="listbox" aria-label="Search suggestions"></div>
       </div>
       <div id="mobile-menu" class="mobile-menu pb-2 dark:bg-gray-900">
         <nav class="flex flex-col gap-1 pt-2" aria-label="Mobile category navigation">
@@ -456,11 +554,17 @@ body.product-page-route > .onefile-screen:not(#onefile-product-screen):not(#onef
      ═══════════════════════════════════════════════ -->
 <section class="py-14 sm:py-20">
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-    <div class="text-center mb-10">
-      <h2 class="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100">Shop by Category</h2>
-      <p class="text-gray-500 dark:text-gray-400 mt-2 text-sm sm:text-base">Browse our wide selection of fresh, quality products</p>
+    <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div>
+        <h2 class="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100">Shop by Category</h2>
+        <p class="text-gray-500 dark:text-gray-400 mt-2 text-sm sm:text-base">Browse our wide selection of fresh, quality products</p>
+      </div>
+      <div class="flex shrink-0 gap-2 self-end" aria-label="Category slider controls">
+        <button type="button" onclick="scrollCategorySlider(-1)" class="category-slider-arrow" aria-label="Scroll categories left" title="Scroll left"><span aria-hidden="true">←</span></button>
+        <button type="button" onclick="scrollCategorySlider(1)" class="category-slider-arrow" aria-label="Scroll categories right" title="Scroll right"><span aria-hidden="true">→</span></button>
+      </div>
     </div>
-    <div id="category-tiles" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 stagger">
+    <div id="category-tiles" class="category-slider flex gap-4 overflow-x-auto hide-scrollbar scroll-smooth snap-x snap-mandatory stagger pb-4" tabindex="0" aria-label="Browse product categories">
       <!-- JS rendered -->
     </div>
   </div>
@@ -764,7 +868,7 @@ body.product-page-route > .onefile-screen:not(#onefile-product-screen):not(#onef
   </div>
 </div>
 
-<!-- CHECKOUT: address, delivery slot, fee breakdown and confirmation -->
+<!-- CHECKOUT: address, delivery slot and fee breakdown -->
 <dialog id="checkout-dialog" class="m-auto max-h-[94vh] w-[calc(100%-1rem)] max-w-2xl overflow-y-auto rounded-3xl border-0 bg-white p-0 text-gray-800 shadow-2xl backdrop:bg-black/60 dark:bg-gray-900 dark:text-gray-100" onclick="if(event.target===this)closeCheckout()" aria-labelledby="checkout-title">
   <section id="checkout-form-view" class="p-5 sm:p-8">
     <div class="mb-6 flex items-start justify-between gap-4"><div><p class="text-xs font-bold uppercase tracking-widest text-green-600">FreshMart checkout</p><h2 id="checkout-title" class="mt-1 text-2xl font-extrabold sm:text-3xl">Delivery details</h2><p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Choose where and when your order should arrive.</p></div><button type="button" onclick="closeCheckout()" class="rounded-full p-2 text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800" aria-label="Close checkout">✕</button></div>
@@ -773,10 +877,17 @@ body.product-page-route > .onefile-screen:not(#onefile-product-screen):not(#onef
       <div><h3 class="mb-3 font-bold">Choose a delivery time</h3><label class="checkout-label">Available delivery slot<select id="delivery-slot" class="checkout-input" required><option value="" disabled selected>Select a time</option></select></label></div>
       <div class="rounded-2xl bg-gray-50 p-4 dark:bg-gray-800"><h3 class="mb-3 font-bold">Order total</h3><div class="space-y-2 text-sm"><div class="flex justify-between"><span class="text-gray-600 dark:text-gray-300">Items subtotal</span><span id="checkout-subtotal">₹0</span></div><div class="flex justify-between"><span class="text-gray-600 dark:text-gray-300">Delivery fee</span><span id="checkout-delivery-fee">₹0</span></div><div class="flex justify-between"><span class="text-gray-600 dark:text-gray-300">Handling fee</span><span id="checkout-handling-fee">₹12</span></div><div class="flex justify-between border-t border-gray-200 pt-2 text-base font-extrabold dark:border-gray-700"><span>Total</span><span id="checkout-grand-total">₹0</span></div></div><p class="mt-2 text-xs text-gray-500 dark:text-gray-400">Delivery is free for orders of ₹1,000 or more. No payment is collected in this preview.</p></div>
       <div class="flex flex-col-reverse gap-3 sm:flex-row"><button type="button" onclick="closeCheckout();openCart()" class="rounded-full border border-gray-300 px-5 py-3 text-sm font-semibold text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800">Back to cart</button><button type="submit" class="flex-1 rounded-full bg-green-600 px-5 py-3 font-bold text-white shadow-md transition hover:bg-green-700">Place order</button></div>
-      <p class="text-center text-xs text-gray-400">This is a front-end checkout preview. Orders are not sent to a store.</p>
+      <p class="text-center text-xs text-gray-400">Orders are saved to Supabase. Configure the project URL and publishable key to enable checkout.</p>
     </form>
   </section>
-  <section id="checkout-confirmation-view" class="hidden p-6 text-center sm:p-10" aria-live="polite"><div class="mx-auto mb-4 grid h-16 w-16 place-items-center rounded-full bg-green-100 text-3xl dark:bg-green-950">✅</div><p class="text-xs font-bold uppercase tracking-widest text-green-600">Order confirmed</p><h2 class="mt-2 text-3xl font-extrabold">Thanks for your order!</h2><p class="mt-2 text-gray-500 dark:text-gray-400">Your checkout is complete in this preview.</p><div class="mx-auto mt-6 max-w-md rounded-2xl bg-gray-50 p-5 text-left dark:bg-gray-800"><div class="flex justify-between gap-4"><span class="text-gray-500 dark:text-gray-400">Order number</span><strong id="confirmation-order-number"></strong></div><div class="mt-3 flex justify-between gap-4"><span class="text-gray-500 dark:text-gray-400">Delivery slot</span><strong id="confirmation-slot" class="text-right"></strong></div><div class="mt-3 flex justify-between gap-4"><span class="text-gray-500 dark:text-gray-400">Total</span><strong id="confirmation-total"></strong></div><p id="confirmation-address" class="mt-4 whitespace-pre-line border-t border-gray-200 pt-3 text-sm text-gray-600 dark:border-gray-700 dark:text-gray-300"></p></div><button type="button" onclick="closeCheckout();showOneFileScreen('shop')" class="mt-7 rounded-full bg-green-600 px-7 py-3 font-bold text-white hover:bg-green-700">Continue shopping</button></section>
+
+</dialog>
+
+<dialog id="order-action-dialog" class="order-action-dialog w-[calc(100%-1rem)] max-w-xl rounded-3xl border-0 bg-white p-0 shadow-2xl dark:bg-gray-900" aria-labelledby="order-action-title">
+  <section class="p-5 sm:p-7">
+    <div class="mb-5 flex items-start justify-between gap-4"><h2 id="order-action-title" class="text-2xl font-extrabold text-gray-900 dark:text-white">Order details</h2><button type="button" onclick="closeOrderAction()" class="rounded-full p-2 text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800" aria-label="Close order details">✕</button></div>
+    <div id="order-action-body"></div>
+  </section>
 </dialog>
 
 <!-- ═══════════════════════════════════════════════
@@ -964,12 +1075,75 @@ function badgeColor(badge) {
   return map[badge] || "bg-gray-500";
 }
 
+function scrollCategorySlider(direction) {
+  const slider = $('#category-tiles');
+  if (!slider) return;
+  const distance = Math.max(slider.clientWidth * 0.75, 240);
+  slider.scrollBy({ left: direction * distance, behavior: 'smooth' });
+}
+
+function enableCategoryDragging(slider) {
+  if (!slider || slider.dataset.dragEnabled === 'true') return;
+  slider.dataset.dragEnabled = 'true';
+  let pointerStartX = 0;
+  let scrollStart = 0;
+  let activePointerId = null;
+  let dragging = false;
+  let moved = false;
+  let suppressClick = false;
+
+  const stopDragging = event => {
+    if (!dragging || (event && event.pointerId !== activePointerId)) return;
+    dragging = false;
+    activePointerId = null;
+    slider.classList.remove('is-dragging');
+    if (moved) suppressClick = true;
+  };
+
+  slider.addEventListener('pointerdown', event => {
+    if (!event.isPrimary || (event.pointerType === 'mouse' && event.button !== 0)) return;
+    dragging = true;
+    moved = false;
+    suppressClick = false;
+    activePointerId = event.pointerId;
+    pointerStartX = event.clientX;
+    scrollStart = slider.scrollLeft;
+  });
+
+  slider.addEventListener('pointermove', event => {
+    if (!dragging || event.pointerId !== activePointerId) return;
+    if (event.pointerType === 'mouse' && (event.buttons & 1) === 0) {
+      stopDragging(event);
+      return;
+    }
+    const distance = event.clientX - pointerStartX;
+    if (Math.abs(distance) > 6) {
+      moved = true;
+      slider.classList.add('is-dragging');
+      if (event.cancelable) event.preventDefault();
+      slider.scrollLeft = scrollStart - distance;
+    }
+  }, { passive: false });
+
+  window.addEventListener('pointerup', stopDragging);
+  window.addEventListener('pointercancel', stopDragging);
+  window.addEventListener('blur', () => stopDragging());
+  slider.addEventListener('dragstart', event => event.preventDefault());
+  slider.addEventListener('click', event => {
+    if (!suppressClick) return;
+    event.preventDefault();
+    event.stopPropagation();
+    suppressClick = false;
+  }, true);
+}
+
 /** Render category tiles */
 function renderCategoryTiles() {
   const container = $('#category-tiles');
+  enableCategoryDragging(container);
   container.innerHTML = categories.map(cat => `
     <button onclick="filterByCategory('${cat.name}')"
-            class="category-tile group relative rounded-2xl overflow-hidden shadow-md cursor-pointer focus:outline-none"
+            class="category-tile group relative h-40 sm:h-48 snap-start rounded-2xl overflow-hidden shadow-md cursor-pointer focus:outline-none"
             aria-label="Browse ${cat.name}">
       <img src="${cat.image}" alt="${cat.name}" class="w-full h-40 sm:h-48 object-cover group-hover:scale-110 transition-transform duration-500" loading="lazy"/>
       <div class="absolute inset-0 bg-gradient-to-t ${cat.color} opacity-60 group-hover:opacity-70 transition-opacity"></div>
@@ -1117,6 +1291,33 @@ function renderOneFileSearchPage(query) {
     <article class="product-card overflow-hidden rounded-2xl bg-white shadow-sm dark:bg-gray-800"><button type="button" onclick="openProductDetail(${product.id})" class="block w-full text-left"><img src="${product.image}" alt="${product.name}" class="h-40 w-full object-cover sm:h-48"/><div class="p-4"><p class="text-xs font-medium text-green-700 dark:text-green-400">${product.category}</p><h3 class="mt-1 min-h-10 font-semibold text-gray-900 dark:text-white">${product.name}</h3><p class="mt-2 font-bold text-gray-900 dark:text-white">${formatINR(product.price)}</p></div></button><div class="px-4 pb-4"><button type="button" onclick="addToCart(${product.id})" class="w-full rounded-full bg-green-600 px-3 py-2 text-sm font-bold text-white hover:bg-green-700">Add to cart</button></div></article>`).join('');
 }
 
+function renderOneFileOrderPage(orderNumber) {
+  let orders = [];
+  try { orders = JSON.parse(localStorage.getItem('freshmart-orders') || '[]'); } catch {}
+  let order = orders.find(item => item.number === orderNumber);
+  if (!order) {
+    try {
+      const latest = JSON.parse(sessionStorage.getItem('freshmart-last-order') || 'null');
+      if (latest?.number === orderNumber) order = latest;
+    } catch {}
+  }
+  const content = $('#onefile-order-content');
+  if (!content) return;
+  if (!order) {
+    content.innerHTML = '<div class="mx-auto mb-5 grid h-16 w-16 place-items-center rounded-full bg-amber-100 text-3xl">🧾</div><h1 class="text-3xl font-extrabold text-gray-900 dark:text-white">Order details unavailable</h1><p class="mt-3 text-gray-600 dark:text-gray-300">Return to the shop to continue browsing.</p><button type="button" onclick="returnToShop()" class="mt-7 rounded-full bg-green-600 px-7 py-3 font-bold text-white hover:bg-green-700">Back to shop</button>';
+    return;
+  }
+  $('#placed-order-number').textContent = order.number || '—';
+  $('#placed-order-date').textContent = order.date || '—';
+  $('#placed-order-status').textContent = order.status || 'Pending';
+  $('#order-page-details').onclick = () => window.showOrderDetails(order.number);
+  $('#order-page-track').onclick = () => window.trackOrder(order.number);
+  $('#placed-order-slot').textContent = order.deliverySlot || '—';
+  $('#placed-order-items').textContent = order.items || '—';
+  $('#placed-order-address').textContent = [order.customerName, order.customerPhone, order.deliveryAddress].filter(Boolean).join(' · ');
+  $('#placed-order-total').textContent = formatINR(Number(order.total) || 0);
+}
+
 /** Render testimonials */
 function renderTestimonials() {
   const container = $('#testimonials-grid');
@@ -1215,7 +1416,6 @@ function openCheckout() {
   closeCart();
   const dialog = $('#checkout-dialog');
   $('#checkout-form-view').classList.remove('hidden');
-  $('#checkout-confirmation-view').classList.add('hidden');
   populateDeliverySlots();
   updateCheckoutSummary();
   try {
@@ -1235,9 +1435,18 @@ function closeCheckout() {
   if (dialog?.open) dialog.close();
 }
 
-function handleCheckoutSubmit(event) {
+async function handleCheckoutSubmit(event) {
   event.preventDefault();
   if (!cart.length) return;
+  const cloudConfig = window.FRESHMART_SUPABASE_CONFIG || {};
+  if (!cloudConfig.url || !cloudConfig.publishableKey) {
+    showToast('Supabase is not configured. Add the project URL and publishable key before placing an order.', '⚠️');
+    return;
+  }
+  if (!window.freshmartSupabaseClient) {
+    showToast('FreshMart could not connect to Supabase. Check the project URL and publishable key, then try again.', '⚠️');
+    return;
+  }
   const delivery = {
     name: $('#delivery-name').value.trim(),
     phone: $('#delivery-phone').value.trim(),
@@ -1246,31 +1455,64 @@ function handleCheckoutSubmit(event) {
     pincode: $('#delivery-pincode').value.trim(),
     slot: $('#delivery-slot').value
   };
+  let customerProfile = {};
+  try { customerProfile = JSON.parse(localStorage.getItem('freshmart-account-profile') || 'null') || {}; } catch {}
+  customerProfile.id = customerProfile.id || window.crypto?.randomUUID?.() || `customer-${Date.now()}-${Math.random().toString(36).slice(2,8)}`;
+  customerProfile.name = customerProfile.name || delivery.name;
+  customerProfile.phone = customerProfile.phone || delivery.phone;
+  try { localStorage.setItem('freshmart-account-profile', JSON.stringify(customerProfile)); } catch {}
   const fees = getCheckoutFees();
+  const uniqueOrderPart = window.crypto?.randomUUID?.().slice(0, 6).toUpperCase() || Math.random().toString(36).slice(2, 8).toUpperCase();
   const order = {
-    number: `FM-${Date.now().toString().slice(-7)}`,
+    number: `FM-${Date.now().toString().slice(-7)}-${uniqueOrderPart}`,
+    createdAt: new Date().toISOString(),
     date: new Intl.DateTimeFormat('en-IN', { month: 'short', day: 'numeric', year: 'numeric' }).format(new Date()),
-    status: 'Confirmed',
+    status: 'Pending',
     items: cart.map(item => `${item.name} × ${item.qty}`).join(', '),
+    cartItems: cart.map(item => ({ id: item.id, qty: item.qty })),
+    customerName: delivery.name,
+    customerPhone: delivery.phone,
+    customerId: customerProfile.id,
     total: fees.total,
     deliverySlot: delivery.slot,
     deliveryAddress: `${delivery.address}, ${delivery.city} ${delivery.pincode}`
   };
+  try {
+    const { error } = await window.freshmartSupabaseClient.from('orders').insert({
+      number: order.number,
+      customer_name: order.customerName,
+      customer_phone: order.customerPhone,
+      delivery_address: order.deliveryAddress,
+      delivery_slot: order.deliverySlot,
+      items: cart.map(item => ({ id: item.id, name: item.name, qty: item.qty, price: item.price })),
+      total: order.total,
+      status: order.status
+    });
+    if (error) {
+      console.error('Could not save FreshMart order to Supabase:', error);
+      showToast('Your order was not placed because Supabase rejected it. Check the browser console and Supabase setup.', '⚠️');
+      return;
+    }
+  } catch (error) {
+    console.error('Could not connect to Supabase while placing FreshMart order:', error);
+    showToast('Your order was not placed because Supabase could not be reached. Check your connection and try again.', '⚠️');
+    return;
+  }
   try {
     localStorage.setItem('freshmart-checkout-details', JSON.stringify(delivery));
     const orders = JSON.parse(localStorage.getItem('freshmart-orders') || '[]');
     orders.unshift(order);
     localStorage.setItem('freshmart-orders', JSON.stringify(orders));
   } catch {}
-  $('#confirmation-order-number').textContent = order.number;
-  $('#confirmation-slot').textContent = delivery.slot;
-  $('#confirmation-total').textContent = formatINR(fees.total);
-  $('#confirmation-address').textContent = `${delivery.name} · ${delivery.phone}\n${order.deliveryAddress}`;
-  $('#checkout-form-view').classList.add('hidden');
-  $('#checkout-confirmation-view').classList.remove('hidden');
+  try { sessionStorage.setItem('freshmart-last-order', JSON.stringify(order)); } catch {}
+  closeCheckout();
   cart = [];
   updateCartUI();
   renderCartDrawer();
+  const orderUrl = new URL(window.location.href);
+  orderUrl.search = '';
+  orderUrl.searchParams.set('order', order.number);
+  window.location.href = orderUrl.href;
 }
 
 function updateCartUI() {
@@ -1387,26 +1629,107 @@ function clearFilters() {
     const input = $(selector);
     if (input) input.value = "";
   });
+  hideSearchSuggestions();
   updateCategoryButtons("All");
   renderProducts();
+}
+
+function hideSearchSuggestions(inputId) {
+  const targets = inputId
+    ? [inputId === 'search-input' ? 'desktop-search-suggestions' : 'mobile-search-suggestions']
+    : ['desktop-search-suggestions', 'mobile-search-suggestions'];
+  targets.forEach(id => {
+    const panel = document.getElementById(id);
+    if (panel) {
+      panel.classList.add('hidden');
+      panel.replaceChildren();
+    }
+  });
+  ['search-input', 'mobile-search-input'].forEach(id => {
+    const input = document.getElementById(id);
+    if (input) input.setAttribute('aria-expanded', String(Boolean(inputId && id === inputId && input.value.trim())));
+  });
+}
+
+function renderSearchSuggestions(rawQuery, inputId) {
+  const query = rawQuery.trim().toLocaleLowerCase();
+  hideSearchSuggestions();
+  if (!query) return;
+
+  const panelId = inputId === 'search-input' ? 'desktop-search-suggestions' : 'mobile-search-suggestions';
+  const panel = document.getElementById(panelId);
+  const input = document.getElementById(inputId);
+  if (!panel || !input) return;
+
+  const matchedCategories = categories.filter(category => category.name.toLocaleLowerCase().includes(query));
+  const matchedProducts = products.filter(product =>
+    product.name.toLocaleLowerCase().includes(query) || product.category.toLocaleLowerCase().includes(query)
+  ).slice(0, 7);
+  const addSuggestion = (title, meta, icon, action, price = '') => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'search-suggestion';
+    button.setAttribute('role', 'option');
+    button.addEventListener('click', () => {
+      hideSearchSuggestions();
+      action();
+    });
+    const emoji = document.createElement('span');
+    emoji.setAttribute('aria-hidden', 'true');
+    emoji.textContent = icon;
+    const copy = document.createElement('span');
+    copy.className = 'search-suggestion-copy';
+    const name = document.createElement('span');
+    name.className = 'search-suggestion-title';
+    name.textContent = title;
+    copy.append(name);
+    if (meta) {
+      const detail = document.createElement('span');
+      detail.className = 'search-suggestion-meta';
+      detail.textContent = meta;
+      copy.append(detail);
+    }
+    button.append(emoji, copy);
+    if (price) {
+      const priceLabel = document.createElement('span');
+      priceLabel.className = 'search-suggestion-price';
+      priceLabel.textContent = price;
+      button.append(priceLabel);
+    }
+    panel.append(button);
+  };
+
+  matchedCategories.forEach(category => addSuggestion(category.name, 'Browse category', category.icon, () => openCategoryPage(category.name)));
+  matchedProducts.forEach(product => addSuggestion(product.name, product.category, '🛍️', () => openProductDetail(product.id), formatINR(product.price)));
+  addSuggestion(`Search for “${rawQuery.trim()}”`, 'See matching results', '🔎', () => searchProductByQuery(rawQuery));
+
+  panel.classList.remove('hidden');
+  input.setAttribute('aria-expanded', 'true');
+  if (inputId === 'mobile-search-input') setMobileMenuOpen(false);
 }
 
 function handleSearch(e) {
   searchQuery = e.target.value.trim();
   const otherInput = e.target.id === 'search-input' ? $('#mobile-search-input') : $('#search-input');
   if (otherInput) otherInput.value = e.target.value;
+  renderSearchSuggestions(e.target.value, e.target.id);
+  if (e.target.id === 'mobile-search-input' && !searchQuery) setMobileMenuOpen(true);
   renderProducts();
 }
 
 function submitProductSearch(event) {
   if (event.key !== 'Enter') return;
   event.preventDefault();
+  hideSearchSuggestions();
   searchProductByQuery(event.currentTarget.value);
 }
 
 function searchProductFromButton(inputId) {
   const input = document.getElementById(inputId);
-  if (input) searchProductByQuery(input.value);
+  if (input) {
+    hideSearchSuggestions();
+    searchProductByQuery(input.value);
+  }
 }
 
 function searchProductByQuery(rawQuery) {
@@ -1435,7 +1758,8 @@ function setMobileMenuOpen(isOpen) {
   const menu = $('#mobile-menu');
   if (!menu) return;
   menu.classList.toggle('open', isOpen);
-  $('#mobile-search-input')?.setAttribute('aria-expanded', String(isOpen));
+  const input = $('#mobile-search-input');
+  if (input) input.setAttribute('aria-expanded', String(isOpen || Boolean($('#mobile-search-suggestions') && !$('#mobile-search-suggestions').classList.contains('hidden'))));
 }
 
 function toggleMobileMenu() {
@@ -1549,6 +1873,14 @@ document.addEventListener('DOMContentLoaded', () => {
     if (searchArea && menu?.classList.contains('open') && !searchArea.contains(e.target)) {
       setMobileMenuOpen(false);
     }
+    if (!e.target.closest('#search-input') && !e.target.closest('#desktop-search-suggestions')) {
+      const desktop = $('#desktop-search-suggestions');
+      if (desktop && !desktop.classList.contains('hidden')) hideSearchSuggestions('search-input');
+    }
+    if (searchArea && !searchArea.contains(e.target) && !e.target.closest('#mobile-search-suggestions')) {
+      const mobile = $('#mobile-search-suggestions');
+      if (mobile && !mobile.classList.contains('hidden')) hideSearchSuggestions('mobile-search-input');
+    }
   });
 
   // Newsletter form
@@ -1581,11 +1913,12 @@ document.addEventListener('DOMContentLoaded', () => {
 <div id="onefile-profile-screen" class="onefile-screen onefile-profile-screen" aria-label="My profile">
   <header class="profile-topbar"><a class="profile-brand" href="#" onclick="showOneFileScreen('shop');return false;" aria-label="FreshMart home">🛒 Fresh<span>Mart</span></a><button class="profile-back" type="button" onclick="showOneFileScreen('shop')">← Back to shop</button></header>
   <main class="profile-main"><div class="profile-heading"><div class="profile-avatar" id="profile-avatar" aria-hidden="true">F</div><div><p class="profile-eyebrow">FRESHMART CUSTOMER</p><h1>My Profile</h1></div></div>
-    <section class="profile-card" aria-labelledby="personal-info-title"><h2 id="personal-info-title">Name</h2><p id="profile-name" class="profile-value">—</p></section>
-    <section class="profile-card" aria-labelledby="mobile-title"><h2 id="mobile-title">Mobile number</h2><p id="profile-phone" class="profile-value">—</p></section>
+    <section class="profile-card" aria-labelledby="personal-info-title"><div class="profile-card-topline"><h2 id="personal-info-title">Name</h2><button type="button" class="profile-edit-button" onclick="openProfileEditor('name')">Edit</button></div><p id="profile-name" class="profile-value">—</p></section>
+    <section class="profile-card" aria-labelledby="mobile-title"><div class="profile-card-topline"><h2 id="mobile-title">Mobile number</h2><button type="button" class="profile-edit-button" onclick="openProfileEditor('phone')">Edit</button></div><p id="profile-phone" class="profile-value">—</p></section>
     <section class="profile-card" aria-labelledby="orders-title"><div class="profile-orders-heading"><div><p class="profile-eyebrow">YOUR PURCHASES</p><h2 id="orders-title">Past Orders</h2></div><span class="sample-badge">PREVIEW</span></div><div id="onefile-past-orders" class="past-orders-list"></div><p class="profile-note">Sample order history for this front-end preview.</p></section>
   </main>
 </div>
+<dialog id="profile-edit-dialog" class="profile-edit-dialog"><form id="profile-edit-form"><h2 id="profile-edit-title" class="text-xl font-extrabold">Edit profile</h2><label id="profile-edit-label" for="profile-edit-value">Name<input id="profile-edit-value" required maxlength="120"/></label><p id="profile-edit-error" class="hidden text-sm text-red-600" role="alert"></p><div class="mt-5 flex justify-end gap-2"><button id="profile-edit-cancel" type="button" class="profile-back">Cancel</button><button type="submit" class="rounded-full bg-green-600 px-5 py-2.5 text-sm font-bold text-white">Save changes</button></div></form></dialog>
 <div id="onefile-product-screen" class="onefile-screen onefile-product-screen" aria-label="Product details">
   <header class="profile-topbar"><a class="profile-brand" href="#" onclick="returnToShop();return false;" aria-label="FreshMart home">🛒 Fresh<span>Mart</span></a><div class="flex items-center gap-2"><button type="button" onclick="openCart()" class="rounded-full bg-green-600 px-4 py-2 text-sm font-bold text-white hover:bg-green-700">🛒 Cart</button><button class="profile-back" type="button" onclick="returnToShop()">← Back to products</button></div></header>
   <main class="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8"><div id="onefile-product-content"></div><section class="mt-12"><div class="mb-5"><p class="text-xs font-bold uppercase tracking-widest text-green-600">More to explore</p><h2 class="mt-1 text-2xl font-extrabold text-gray-900 dark:text-white">Related products</h2></div><div id="onefile-related-products" class="grid grid-cols-2 gap-4 sm:grid-cols-4"></div></section></main>
@@ -1598,34 +1931,87 @@ document.addEventListener('DOMContentLoaded', () => {
   <header class="profile-topbar"><a class="profile-brand" href="#" onclick="returnToShop();return false;" aria-label="FreshMart home">🛒 Fresh<span>Mart</span></a><div class="flex items-center gap-2"><button type="button" onclick="openCart()" class="rounded-full bg-green-600 px-4 py-2 text-sm font-bold text-white hover:bg-green-700">🛒 Cart</button><button class="profile-back" type="button" onclick="returnToShop()">← Back to shop</button></div></header>
   <main class="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8"><p class="text-xs font-bold uppercase tracking-widest text-green-600">FreshMart search</p><h1 id="onefile-search-title" class="mt-1 text-3xl font-extrabold text-gray-900 dark:text-white"></h1><p id="onefile-search-note" class="mt-2 text-gray-500 dark:text-gray-400"></p><div id="onefile-search-products" class="mt-7 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4"></div></main>
 </div>
+<div id="onefile-order-screen" class="onefile-screen onefile-category-screen" aria-label="Order confirmation">
+  <header class="profile-topbar"><a class="profile-brand" href="#" onclick="returnToShop();return false;" aria-label="FreshMart home">🛒 Fresh<span>Mart</span></a><button class="profile-back" type="button" onclick="returnToShop()">← Continue shopping</button></header>
+  <main class="mx-auto flex w-full flex-1 items-start justify-center px-4 py-8 sm:px-6 sm:py-12">
+    <section id="onefile-order-content" class="w-full max-w-2xl rounded-3xl border border-green-100 bg-white p-6 text-center shadow-lg dark:border-green-950 dark:bg-gray-900 sm:p-10" aria-live="polite">
+      <div class="mx-auto mb-5 grid h-16 w-16 place-items-center rounded-full bg-green-100 text-3xl dark:bg-green-950">✅</div>
+      <p class="text-xs font-bold uppercase tracking-[.18em] text-green-600">Order placed</p>
+      <h1 class="mt-2 text-3xl font-extrabold text-gray-900 dark:text-white sm:text-4xl">Your order is placed!</h1>
+      <p class="mt-3 text-gray-600 dark:text-gray-300">Thank you for shopping with FreshMart. Your order details are below.</p>
+      <div class="mt-7 space-y-4 rounded-2xl bg-gray-50 p-5 text-left dark:bg-gray-800">
+        <div class="flex flex-wrap justify-between gap-x-4 gap-y-1"><span class="text-sm text-gray-500 dark:text-gray-400">Order number</span><strong id="placed-order-number" class="text-right text-gray-900 dark:text-white"></strong></div>
+        <div class="flex flex-wrap justify-between gap-x-4 gap-y-1"><span class="text-sm text-gray-500 dark:text-gray-400">Placed on</span><strong id="placed-order-date" class="text-right text-gray-900 dark:text-white"></strong></div>
+        <div class="flex flex-wrap justify-between gap-x-4 gap-y-1"><span class="text-sm text-gray-500 dark:text-gray-400">Status</span><strong id="placed-order-status" class="text-right text-gray-900 dark:text-white"></strong></div>
+        <div class="flex flex-wrap justify-between gap-x-4 gap-y-1"><span class="text-sm text-gray-500 dark:text-gray-400">Delivery time</span><strong id="placed-order-slot" class="text-right text-gray-900 dark:text-white"></strong></div>
+        <div><span class="text-sm text-gray-500 dark:text-gray-400">Items</span><p id="placed-order-items" class="mt-1 break-words font-medium text-gray-900 dark:text-white"></p></div>
+        <div><span class="text-sm text-gray-500 dark:text-gray-400">Delivering to</span><p id="placed-order-address" class="mt-1 whitespace-pre-line break-words font-medium text-gray-900 dark:text-white"></p></div>
+        <div class="flex justify-between gap-4 border-t border-gray-200 pt-4 dark:border-gray-700"><span class="font-semibold text-gray-700 dark:text-gray-200">Order total</span><strong id="placed-order-total" class="text-lg text-green-700 dark:text-green-400"></strong></div>
+      </div>
+      <div class="mt-7 flex flex-wrap justify-center gap-2"><button id="order-page-details" type="button" class="order-action-button">Order details</button><button id="order-page-track" type="button" class="order-action-button">Track order</button><button type="button" onclick="returnToShop()" class="rounded-full bg-green-600 px-7 py-3 font-bold text-white shadow-md transition hover:bg-green-700">Continue shopping</button></div>
+      <p class="mt-4 text-xs text-gray-400">Your order was saved to Supabase and is also available in this browser.</p>
+    </section>
+  </main>
+</div>
+<div id="onefile-cancel-screen" class="onefile-screen onefile-cancel-screen" aria-label="Cancel order">
+  <header class="profile-topbar"><a class="profile-brand" href="#" onclick="showOneFileScreen('profile');return false;" aria-label="FreshMart home">🛒 Fresh<span>Mart</span></a><button class="profile-back" type="button" onclick="showOneFileScreen('profile')">← Keep order</button></header>
+  <main class="mx-auto flex w-full flex-1 items-start justify-center px-4 py-8 sm:px-6 sm:py-12">
+    <section class="w-full max-w-2xl rounded-3xl border border-gray-200 bg-white p-6 shadow-lg dark:border-gray-700 dark:bg-gray-900 sm:p-9">
+      <p class="text-xs font-bold uppercase tracking-[.18em] text-red-600">Cancel order</p>
+      <h1 class="mt-2 text-3xl font-extrabold text-gray-900 dark:text-white">Why do you want to cancel?</h1>
+      <p class="mt-2 text-sm text-gray-600 dark:text-gray-300">Select at least one reason. You can choose more than one.</p>
+      <div class="mt-5 rounded-2xl bg-gray-50 p-4 dark:bg-gray-800"><div class="flex flex-wrap justify-between gap-3"><span class="text-sm text-gray-500 dark:text-gray-400">Order</span><strong id="cancel-order-number" class="text-sm text-gray-900 dark:text-white"></strong></div><div class="mt-2 flex flex-wrap justify-between gap-3"><span class="text-sm text-gray-500 dark:text-gray-400">Current status</span><span id="cancel-order-status" class="order-status-badge"></span></div></div>
+      <form id="order-cancel-form" class="mt-6 grid gap-3">
+        <label class="cancel-reason-option"><input type="checkbox" name="cancel-reason" value="Delivery is taking too long"/><span>Delivery is taking too long</span></label>
+        <label class="cancel-reason-option"><input type="checkbox" name="cancel-reason" value="Delivery or handling charges are too high"/><span>Delivery or handling charges are too high</span></label>
+        <label class="cancel-reason-option"><input type="checkbox" name="cancel-reason" value="I ordered by mistake"/><span>I ordered by mistake</span></label>
+        <label class="cancel-reason-option"><input type="checkbox" name="cancel-reason" value="I no longer need these items"/><span>I no longer need these items</span></label>
+        <label class="cancel-reason-option"><input type="checkbox" name="cancel-reason" value="I found the items elsewhere"/><span>I found the items elsewhere</span></label>
+        <label class="cancel-reason-option"><input type="checkbox" name="cancel-reason" value="Other reason"/><span>Other reason</span></label>
+        <div class="mt-4 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end"><button type="button" onclick="showOneFileScreen('profile')" class="rounded-full border border-gray-300 px-5 py-3 text-sm font-semibold text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800">Keep order</button><button id="confirm-order-cancel" type="submit" disabled class="rounded-full bg-red-600 px-6 py-3 text-sm font-bold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-40">Cancel order</button></div>
+      </form>
+      <p class="mt-4 text-xs text-gray-400">Your selected reason will be saved with this preview order.</p>
+    </section>
+  </main>
+</div>
 <script>
 (() => {
   window.showOneFileScreen = screen => {
     document.querySelectorAll('.onefile-screen').forEach(element => element.classList.remove('is-active'));
-    document.body.classList.toggle('product-page-route', screen === 'product' || screen === 'category');
+    document.body.classList.toggle('product-page-route', screen === 'product' || screen === 'category' || screen === 'order' || screen === 'cancel');
     if (screen === 'profile') {
       let profile = {};
       try { profile = JSON.parse(localStorage.getItem('freshmart-account-profile') || 'null') || {}; } catch {}
       window.renderOneFileProfile(profile);
-      document.querySelector('#onefile-profile-screen').classList.add('is-active');
+      document.querySelector('#onefile-profile-screen')?.classList.add('is-active');
       return;
     }
     if (screen === 'product') {
       window.renderOneFileProductDetail(window.oneFileSelectedProductId);
-      document.querySelector('#onefile-product-screen').classList.add('is-active');
+      document.querySelector('#onefile-product-screen')?.classList.add('is-active');
       return;
     }
     if (screen === 'category') {
       window.renderOneFileCategoryPage(window.oneFileSelectedCategory);
-      document.querySelector('#onefile-category-screen').classList.add('is-active');
+      document.querySelector('#onefile-category-screen')?.classList.add('is-active');
       return;
     }
     if (screen === 'search') {
       window.renderOneFileSearchPage(window.oneFileSearchQuery);
-      document.querySelector('#onefile-search-screen').classList.add('is-active');
+      document.querySelector('#onefile-search-screen')?.classList.add('is-active');
       return;
     }
-    document.querySelector('#onefile-shop-screen').classList.add('is-active');
+    if (screen === 'order') {
+      window.renderOneFileOrderPage(window.oneFileSelectedOrderId);
+      document.querySelector('#onefile-order-screen')?.classList.add('is-active');
+      return;
+    }
+    if (screen === 'cancel') {
+      window.renderOneFileCancelPage(window.oneFileCancelOrderNumber);
+      document.querySelector('#onefile-cancel-screen')?.classList.add('is-active');
+      return;
+    }
+    document.body.classList.remove('product-page-route');
   };
 
   try {
@@ -1634,9 +2020,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const query = new URLSearchParams(window.location.search);
   const requestedSearch = query.get('search');
+  const requestedOrderId = query.get('order');
   const requestedCategory = query.get('category');
   const requestedProductId = Number(query.get('product'));
-  if (requestedSearch) {
+  if (requestedOrderId) {
+    window.oneFileSelectedOrderId = requestedOrderId;
+    window.showOneFileScreen('order');
+  } else if (requestedSearch) {
     window.oneFileSearchQuery = requestedSearch;
     window.showOneFileScreen('search');
   } else if (requestedCategory && categories.some(category => category.name === requestedCategory)) {
@@ -1653,10 +2043,228 @@ document.addEventListener('DOMContentLoaded', () => {
 <script>
 (() => {
   const demoOrders = [
-    { number: 'FM-240518', date: 'May 18, 2026', status: 'Delivered', items: 'Avocados, bananas, milk and more', total: '₹1,128' },
-    { number: 'FM-240502', date: 'May 2, 2026', status: 'Delivered', items: 'Strawberries, sourdough, eggs and tea', total: '₹986' },
-    { number: 'FM-240421', date: 'Apr 21, 2026', status: 'Delivered', items: 'Spinach, orange juice and granola', total: '₹754' }
+    { number: 'FM-DEMO-001', date: new Intl.DateTimeFormat('en-IN', { month: 'short', day: 'numeric', year: 'numeric' }).format(new Date()), status: 'Pending', items: 'Fuji Apples (4 pack) × 1, Baby Spinach 250g × 1', cartItems: [{ id: 32, qty: 1 }, { id: 4, qty: 1 }], total: 612.45, deliverySlot: 'Today · 4–6 PM', deliveryAddress: 'New York 10001', sample: true },
+    { number: 'FM-240518', date: 'May 18, 2026', status: 'Confirmed', items: 'Avocados, bananas, milk and more', cartItems: [{ id: 3, qty: 1 }, { id: 1, qty: 1 }, { id: 5, qty: 1 }], total: 1128, deliverySlot: 'Today · 2–4 PM', deliveryAddress: 'New York 10001', sample: true },
+    { number: 'FM-240502', date: 'May 2, 2026', status: 'Completed', items: 'Strawberries, sourdough, eggs and tea', cartItems: [{ id: 2, qty: 1 }, { id: 9, qty: 1 }, { id: 8, qty: 1 }, { id: 23, qty: 1 }], total: 986, deliverySlot: 'May 2 · 11 AM–1 PM', deliveryAddress: 'New York 10001', sample: true },
+    { number: 'FM-240421', date: 'Apr 21, 2026', status: 'Delivered', items: 'Spinach, orange juice and granola', cartItems: [{ id: 4, qty: 1 }, { id: 21, qty: 1 }, { id: 20, qty: 1 }], total: 754, deliverySlot: 'Apr 21 · 4–6 PM', deliveryAddress: 'New York 10001', sample: true }
   ];
+
+  const readStoredOrders = () => {
+    try {
+      const orders = JSON.parse(localStorage.getItem('freshmart-orders') || '[]');
+      return Array.isArray(orders) ? orders : [];
+    } catch { return []; }
+  };
+  const readSampleStatusOverrides = () => {
+    try { return JSON.parse(localStorage.getItem('freshmart-order-status-overrides') || '{}') || {}; }
+    catch { return {}; }
+  };
+  const findOrder = number => {
+    const saved = readStoredOrders().find(order => order.number === number);
+    if (saved) return saved;
+    const sample = demoOrders.find(order => order.number === number);
+    if (!sample) return null;
+    const override = readSampleStatusOverrides()[number];
+    return { ...sample, status: typeof override === 'string' ? override : override?.status || sample.status, cancellationReasons: override?.cancellationReasons || [] };
+  };
+  const normalizedStatus = order => String(order?.status || 'Pending').trim().toLowerCase();
+  const canCancelOrder = order => !['delivered', 'completed', 'cancelled'].includes(normalizedStatus(order));
+  const statusClasses = status => ({
+    pending: 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300',
+    confirmed: 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300',
+    processing: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300',
+    packed: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300',
+    'out for delivery': 'bg-violet-100 text-violet-800 dark:bg-violet-950 dark:text-violet-300',
+    delivered: 'bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300',
+    completed: 'bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300',
+    cancelled: 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300'
+  }[status] || 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300');
+
+  function makeActionButton(label, callback, extraClass = '') {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = `order-action-button ${extraClass}`.trim();
+    button.textContent = label;
+    button.addEventListener('click', callback);
+    return button;
+  }
+
+  function openOrderAction(title, content) {
+    const dialog = document.getElementById('order-action-dialog');
+    document.getElementById('order-action-title').textContent = title;
+    const body = document.getElementById('order-action-body');
+    body.replaceChildren(content);
+    if (!dialog.open) dialog.showModal();
+  }
+
+  window.closeOrderAction = () => {
+    const dialog = document.getElementById('order-action-dialog');
+    if (dialog?.open) dialog.close();
+  };
+
+  window.showOrderDetails = orderNumber => {
+    const order = findOrder(orderNumber);
+    if (!order) return;
+    const body = document.createElement('div');
+    body.className = 'grid gap-3';
+    const rows = [
+      ['Order number', order.number],
+      ['Placed on', order.date || '—'],
+      ['Status', order.status || 'Pending'],
+      ['Items', order.items || '—'],
+      ['Delivery time', order.deliverySlot || 'To be scheduled'],
+      ['Delivery address', order.deliveryAddress || 'Address not available'],
+      ['Total', formatINR(Number(order.total) || 0)]
+    ];
+    rows.forEach(([label, value]) => {
+      const row = document.createElement('div');
+      row.className = 'grid grid-cols-[7rem_1fr] gap-3 border-b border-gray-100 pb-3 last:border-0 dark:border-gray-800';
+      const key = document.createElement('span'); key.className = 'text-sm text-gray-500 dark:text-gray-400'; key.textContent = label;
+      const text = document.createElement('strong'); text.className = 'break-words text-right text-sm text-gray-900 dark:text-white'; text.textContent = value;
+      row.append(key, text); body.append(row);
+    });
+    openOrderAction('Order details', body);
+  };
+
+  window.trackOrder = orderNumber => {
+    const order = findOrder(orderNumber);
+    if (!order) return;
+    const body = document.createElement('div');
+    body.className = 'space-y-5';
+    const status = order.status || 'Pending';
+    const badge = document.createElement('span');
+    badge.className = `inline-flex rounded-full px-3 py-1 text-xs font-bold ${statusClasses(normalizedStatus(order))}`;
+    badge.textContent = status;
+    body.append(badge);
+
+    const current = normalizedStatus(order);
+    const stages = ['Order placed', 'Confirmed', 'Packed', 'Out for delivery', 'Delivered'];
+    const currentIndex = current === 'cancelled' ? -1 : ({ pending: 0, confirmed: 1, processing: 2, packed: 2, 'out for delivery': 3, delivered: 4, completed: 4 }[current] ?? 0);
+    const timeline = document.createElement('ol');
+    timeline.className = 'space-y-3 border-l-2 border-gray-200 pl-4 dark:border-gray-700';
+    stages.forEach((stage, index) => {
+      const item = document.createElement('li');
+      item.className = 'relative flex min-h-7 items-center';
+      const dot = document.createElement('span');
+      dot.className = `absolute -left-[1.35rem] h-3 w-3 rounded-full ring-4 ring-white dark:ring-gray-900 ${current !== 'cancelled' && index <= currentIndex ? 'bg-green-600' : 'bg-gray-300 dark:bg-gray-600'}`;
+      const label = document.createElement('span');
+      label.className = `text-sm ${current !== 'cancelled' && index === currentIndex ? 'font-bold text-green-700 dark:text-green-400' : 'text-gray-600 dark:text-gray-300'}`;
+      label.textContent = stage;
+      item.append(dot, label); timeline.append(item);
+    });
+    body.append(timeline);
+
+    const location = document.createElement('div');
+    location.className = 'rounded-2xl bg-green-50 p-4 dark:bg-green-950/40';
+    const locationTitle = document.createElement('p'); locationTitle.className = 'font-bold text-gray-900 dark:text-white'; locationTitle.textContent = '📍 Order location / status';
+    const locationText = document.createElement('p'); locationText.className = 'mt-1 text-sm text-gray-700 dark:text-gray-300';
+    const locationCopy = {
+      pending: 'Current location: Order received; waiting for store confirmation.',
+      confirmed: 'Current location: FreshMart store; your order is confirmed.',
+      processing: 'Current location: FreshMart store; your order is being prepared.',
+      packed: 'Current location: FreshMart store; your order is packed and waiting for pickup.',
+      'out for delivery': 'Current location: Out for delivery. Live vehicle location is unavailable in this preview.',
+      delivered: 'Current location: Delivered to the address below.',
+      completed: 'Current location: Delivery completed.',
+      cancelled: 'Tracking stopped because this order was cancelled.'
+    }[current] || 'Your order status is being updated.';
+    locationText.classList.add('whitespace-pre-line');
+    locationText.textContent = locationCopy + (order.deliveryAddress ? '\nDelivery address: ' + order.deliveryAddress : '');
+    const note = document.createElement('p'); note.className = 'mt-2 text-xs text-gray-500 dark:text-gray-400'; note.textContent = 'Tracking shown here is a front-end preview; live GPS updates are not connected.';
+    location.append(locationTitle, locationText, note); body.append(location);
+    openOrderAction('Track order', body);
+  };
+
+  window.reorderOrder = orderNumber => {
+    const order = findOrder(orderNumber);
+    if (!order || normalizedStatus(order) !== 'cancelled') return;
+    let items = Array.isArray(order.cartItems) ? order.cartItems : [];
+    if (!items.length && typeof order.items === 'string') {
+      items = order.items.split(/\s*,\s*/).map(line => {
+        const match = line.match(/^(.*?)\s*[×x]\s*(\d+)$/);
+        if (!match) return null;
+        const product = products.find(item => item.name.toLowerCase() === match[1].trim().toLowerCase());
+        return product ? { id: product.id, qty: Number(match[2]) } : null;
+      }).filter(Boolean);
+    }
+    const restoredItems = items.map(item => {
+      const product = products.find(candidate => candidate.id === Number(item.id));
+      return product ? { ...product, qty: Math.max(1, Number(item.qty) || 1) } : null;
+    }).filter(Boolean);
+    if (!restoredItems.length) {
+      showToast('These order items are no longer available to reorder.', '⚠️');
+      return;
+    }
+    restoredItems.forEach(item => {
+      const existing = cart.find(entry => entry.id === item.id);
+      if (existing) existing.qty += item.qty;
+      else cart.push(item);
+    });
+    updateCartUI();
+    renderCartDrawer();
+    window.showOneFileScreen('shop');
+    openCart();
+    showToast('Cancelled order is in your cart. Continue to checkout when ready.', '🛒');
+  };
+
+  window.cancelOrder = orderNumber => {
+    const order = findOrder(orderNumber);
+    if (!order || !canCancelOrder(order)) return;
+    window.oneFileCancelOrderNumber = orderNumber;
+    window.showOneFileScreen('cancel');
+  };
+
+  window.confirmOrderCancellation = (orderNumber, reasons) => {
+    const orders = readStoredOrders();
+    const index = orders.findIndex(order => order.number === orderNumber);
+    const order = findOrder(orderNumber);
+    if (!order || !canCancelOrder(order) || !Array.isArray(reasons) || reasons.length === 0) return;
+    try {
+      if (index >= 0) {
+        orders[index] = { ...orders[index], status: 'Cancelled', cancellationReasons: reasons };
+        localStorage.setItem('freshmart-orders', JSON.stringify(orders));
+      } else if (demoOrders.some(sample => sample.number === orderNumber)) {
+        const overrides = readSampleStatusOverrides();
+        overrides[orderNumber] = { status: 'Cancelled', cancellationReasons: reasons };
+        localStorage.setItem('freshmart-order-status-overrides', JSON.stringify(overrides));
+      } else {
+        return;
+      }
+    } catch { showToast('Could not save the cancellation in this browser.', '⚠️'); return; }
+    window.oneFileCancelOrderNumber = null;
+    window.showOneFileScreen('profile');
+    showToast('Order cancelled.', '✓');
+  };
+
+  window.renderOneFileCancelPage = orderNumber => {
+    const order = findOrder(orderNumber);
+    const form = document.getElementById('order-cancel-form');
+    if (!order || !canCancelOrder(order) || !form) {
+      window.showOneFileScreen('profile');
+      return;
+    }
+    document.getElementById('cancel-order-number').textContent = order.number;
+    const status = document.getElementById('cancel-order-status');
+    status.className = 'order-status-badge ' + statusClasses(normalizedStatus(order));
+    status.textContent = order.status || 'Pending';
+    form.reset();
+    document.getElementById('confirm-order-cancel').disabled = true;
+  };
+
+  const cancellationForm = document.getElementById('order-cancel-form');
+  if (cancellationForm) {
+    cancellationForm.addEventListener('change', () => {
+      const selected = cancellationForm.querySelectorAll('input[name="cancel-reason"]:checked').length > 0;
+      document.getElementById('confirm-order-cancel').disabled = !selected;
+    });
+    cancellationForm.addEventListener('submit', event => {
+      event.preventDefault();
+      const reasons = Array.from(cancellationForm.querySelectorAll('input[name="cancel-reason"]:checked')).map(input => input.value);
+      if (!reasons.length) return;
+      window.confirmOrderCancellation(window.oneFileCancelOrderNumber, reasons);
+    });
+  }
+
   window.renderOneFileProfile = profile => {
     const name = profile?.name || 'FreshMart shopper';
     document.getElementById('profile-name').textContent = name;
@@ -1664,29 +2272,91 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('profile-avatar').textContent = name.trim().charAt(0).toUpperCase() || 'F';
     const list = document.getElementById('onefile-past-orders');
     list.replaceChildren();
-    let placedOrders = [];
-    try { placedOrders = JSON.parse(localStorage.getItem('freshmart-orders') || '[]'); } catch {}
-    const savedOrders = placedOrders.map(order => ({
-      number: order.number,
-      date: order.date,
-      status: order.status,
-      items: order.items,
-      total: formatINR(order.total)
-    }));
-    [...savedOrders, ...demoOrders].forEach(order => {
-      const card = document.createElement('article');
-      card.className = 'past-order';
-      const detail = document.createElement('div');
-      const number = document.createElement('p'); number.className='order-number'; number.textContent=`${order.number} · ${order.date}`;
-      const status = document.createElement('p'); status.className='order-status'; status.textContent=order.status;
-      const items = document.createElement('p'); items.className='order-items'; items.textContent=order.items;
-      detail.append(number,status,items);
-      const total = document.createElement('strong'); total.className='order-total'; total.textContent=order.total;
-      card.append(detail,total); list.append(card);
+    const savedOrders = readStoredOrders().map(order => ({ ...order, sample: false }));
+    const samplesWithOverrides = demoOrders.map(order => {
+      const override = readSampleStatusOverrides()[order.number];
+      return { ...order, status: typeof override === 'string' ? override : override?.status || order.status, cancellationReasons: override?.cancellationReasons || [] };
+    });
+    [...savedOrders, ...samplesWithOverrides].forEach(order => {
+      const card = document.createElement('article'); card.className = 'past-order'; card.dataset.orderNumber = order.number;
+      const main = document.createElement('div'); main.className = 'past-order-main';
+      const heading = document.createElement('div'); heading.className = 'past-order-head';
+      const identity = document.createElement('div'); identity.className = 'min-w-0';
+      const number = document.createElement('p'); number.className = 'order-number'; number.textContent = `${order.number} · ${order.date || 'Date unavailable'}`;
+      const status = document.createElement('span'); status.className = `order-status-badge ${statusClasses(normalizedStatus(order))}`; status.textContent = order.status || 'Pending';
+      identity.append(number, status);
+      const total = document.createElement('strong'); total.className = 'order-total'; total.textContent = formatINR(Number(order.total) || 0);
+      heading.append(identity, total);
+      const items = document.createElement('p'); items.className = 'order-items'; items.textContent = order.items || 'Order items unavailable';
+      const actions = document.createElement('div'); actions.className = 'past-order-actions';
+      actions.append(
+        makeActionButton('Details', () => window.showOrderDetails(order.number)),
+        makeActionButton('Track order', () => window.trackOrder(order.number))
+      );
+      if (normalizedStatus(order) === 'cancelled') {
+        actions.append(makeActionButton('Order again', () => window.reorderOrder(order.number), 'is-primary'));
+      } else if (canCancelOrder(order)) {
+        actions.append(makeActionButton('Cancel order', () => window.cancelOrder(order.number), 'is-danger'));
+      }
+      main.append(heading, items, actions); card.append(main); list.append(card);
     });
   };
+  let editingProfileField = 'name';
+  window.openProfileEditor = field => {
+    editingProfileField = field === 'phone' ? 'phone' : 'name';
+    let profile = {};
+    try { profile = JSON.parse(localStorage.getItem('freshmart-account-profile') || 'null') || {}; } catch {}
+    document.getElementById('profile-edit-title').textContent = editingProfileField === 'phone' ? 'Edit mobile number' : 'Edit name';
+    document.getElementById('profile-edit-label').firstChild.textContent = editingProfileField === 'phone' ? 'Mobile number' : 'Name';
+    const input = document.getElementById('profile-edit-value');
+    input.type = editingProfileField === 'phone' ? 'tel' : 'text';
+    input.autocomplete = editingProfileField === 'phone' ? 'tel' : 'name';
+    input.value = profile[editingProfileField] || '';
+    document.getElementById('profile-edit-error').classList.add('hidden');
+    document.getElementById('profile-edit-dialog').showModal();
+  };
+  document.getElementById('profile-edit-cancel')?.addEventListener('click', () => document.getElementById('profile-edit-dialog').close());
+  document.getElementById('profile-edit-form')?.addEventListener('submit', event => {
+    event.preventDefault();
+    const value = document.getElementById('profile-edit-value').value.trim();
+    if (!value) return;
+    let profile = {};
+    try { profile = JSON.parse(localStorage.getItem('freshmart-account-profile') || 'null') || {}; } catch {}
+    const oldName = profile.name || '';
+    const oldPhone = profile.phone || '';
+    profile.id = profile.id || window.crypto?.randomUUID?.() || `customer-${Date.now()}-${Math.random().toString(36).slice(2,8)}`;
+    profile[editingProfileField] = value;
+    try {
+      localStorage.setItem('freshmart-account-profile', JSON.stringify(profile));
+      const orders = readStoredOrders();
+      const updatedOrders = orders.map(order => {
+        const belongsToProfile = order.customerId === profile.id
+          || (!order.customerId && ((oldPhone && order.customerPhone === oldPhone) || (oldName && order.customerName === oldName)));
+        return belongsToProfile ? { ...order, customerId: profile.id, customerName: profile.name || order.customerName, customerPhone: profile.phone || order.customerPhone } : order;
+      });
+      localStorage.setItem('freshmart-orders', JSON.stringify(updatedOrders));
+    } catch {}
+    window.renderOneFileProfile(profile);
+    document.getElementById('profile-edit-dialog').close();
+    showToast('Profile updated.', '✓');
+  });
+
 })();
 </script>
-</body>
+<script>
+window.addEventListener('storage', event => {
+  if (!['freshmart-orders', 'freshmart-order-status-overrides'].includes(event.key)) return;
+  const profileScreen = document.getElementById('onefile-profile-screen');
+  if (profileScreen?.classList.contains('is-active') && typeof window.renderOneFileProfile === 'function') {
+    let profile = {};
+    try { profile = JSON.parse(localStorage.getItem('freshmart-account-profile') || 'null') || {}; } catch {}
+    window.renderOneFileProfile(profile);
+  }
+  const orderScreen = document.getElementById('onefile-order-screen');
+  if (orderScreen?.classList.contains('is-active') && window.oneFileSelectedOrderId && typeof window.renderOneFileOrderPage === 'function') {
+    window.renderOneFileOrderPage(window.oneFileSelectedOrderId);
+  }
+});
+</script></body>
 </html>
 
