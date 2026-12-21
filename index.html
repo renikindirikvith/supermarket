@@ -9,7 +9,7 @@
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="supabase-config.js"></script>
+  <script src="./supabase-config.js?v=10"></script>
   <script>
     tailwind.config = {
       darkMode: 'class',
@@ -337,6 +337,17 @@ html.dark ::-webkit-scrollbar-thumb { background: #374151; }
 .profile-orders-heading h2 { font-size: 1.15rem; }
 .sample-badge { border-radius: 999px; background: #fef3c7; padding: .35rem .65rem; color: #92400e; font-size: .62rem; font-weight: 800; letter-spacing: .04em; }
 .past-orders-list { display: grid; gap: .75rem; margin-top: 1rem; }
+.past-order-groups { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); align-items:start; gap:.8rem; margin-top:1rem; }
+.past-order-group { min-width:0; border:1px solid #e5e7eb; border-radius:1rem; background:#fbfdfb; padding:.8rem; }
+.past-order-group h3 { display:flex; align-items:center; justify-content:space-between; gap:.5rem; margin:0; font-size:.88rem; font-weight:800; }
+.past-order-group-count { flex:none; border-radius:999px; background:#e5e7eb; padding:.15rem .5rem; color:#374151; font-size:.67rem; }
+.past-order-group .past-orders-list { gap:.6rem; margin-top:.7rem; }
+.past-order-group .past-order { padding:.75rem; }
+.past-order-empty { margin:.25rem 0; color:#9ca3af; font-size:.75rem; }
+.dark .past-order-group { border-color:#374151; background:#0f172a; }
+.dark .past-order-group-count { background:#374151; color:#e5e7eb; }
+@media (max-width: 980px) { .past-order-groups { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media (max-width: 600px) { .past-order-groups { grid-template-columns:1fr; } }
 .past-order { display: flex; min-width: 0; border: 1px solid #e5e7eb; border-radius: .9rem; padding: 1rem; }
 .dark .past-order { border-color: #374151; }
 .past-order-main { min-width: 0; width: 100%; }
@@ -384,6 +395,21 @@ html.dark ::-webkit-scrollbar-thumb { background: #374151; }
 .onefile-cancel-screen { flex-direction:column; background:#f5f7f3; }
 .onefile-product-screen.is-active,.onefile-category-screen.is-active { z-index:80; }
 .onefile-profile-screen .profile-main { flex:1; }
+.customer-auth-actions { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.75rem; margin-top:.75rem; }
+.customer-auth-email { margin:.45rem 0 0; color:#6b7280; font-size:.85rem; overflow-wrap:anywhere; }
+.customer-auth-message { min-height:1.25rem; margin:.7rem 0 0; color:#4b5563; font-size:.82rem; }
+.customer-auth-message.is-error { color:#b91c1c; }
+.customer-auth-message.is-success { color:#15803d; }
+.customer-auth-dialog { width:min(440px,calc(100vw - 2rem)); max-height:90vh; overflow:auto; margin:auto; border:0; border-radius:1.2rem; padding:1.4rem; color:#1f2937; background:#fff; box-shadow:0 24px 70px #0b221566; }
+.customer-auth-dialog::backdrop { background:rgba(3,7,18,.68); backdrop-filter:blur(4px); }
+.customer-auth-dialog label { display:grid; gap:.4rem; margin:1rem 0; font-size:.82rem; font-weight:650; }
+.customer-auth-dialog input { width:100%; box-sizing:border-box; border:1px solid #d1d5db; border-radius:.7rem; padding:.75rem .85rem; color:#111827; background:#fff; font:inherit; }
+.customer-auth-dialog input:focus { outline:3px solid rgba(22,163,74,.18); border-color:#16a34a; }
+.dark .customer-auth-dialog { color:#f3f4f6; background:#111827; }
+.dark .customer-auth-dialog input { border-color:#374151; color:#f9fafb; background:#1f2937; }
+.dark .customer-auth-email,.dark .customer-auth-message { color:#9ca3af; }
+.dark .customer-auth-message.is-error { color:#fca5a5; }
+.dark .customer-auth-message.is-success { color:#86efac; }
 .dark .onefile-screen,.dark .onefile-profile-screen,.dark .onefile-product-screen,.dark .onefile-category-screen,.dark .onefile-cancel-screen { background:#030712; }
 body.product-page-route > :not(.onefile-screen):not(#cart-overlay):not(#toast-container):not(#checkout-dialog):not(#order-action-dialog):not(script) { display:none !important; }
 body.product-page-route > .onefile-screen:not(#onefile-product-screen):not(#onefile-category-screen):not(#onefile-search-screen):not(#onefile-order-screen):not(#onefile-cancel-screen) { display:none !important; }
@@ -868,16 +894,15 @@ body.product-page-route > .onefile-screen:not(#onefile-product-screen):not(#onef
   </div>
 </div>
 
-<!-- CHECKOUT: address, delivery slot and fee breakdown -->
+<!-- CHECKOUT: address and fee breakdown -->
 <dialog id="checkout-dialog" class="m-auto max-h-[94vh] w-[calc(100%-1rem)] max-w-2xl overflow-y-auto rounded-3xl border-0 bg-white p-0 text-gray-800 shadow-2xl backdrop:bg-black/60 dark:bg-gray-900 dark:text-gray-100" onclick="if(event.target===this)closeCheckout()" aria-labelledby="checkout-title">
   <section id="checkout-form-view" class="p-5 sm:p-8">
     <div class="mb-6 flex items-start justify-between gap-4"><div><p class="text-xs font-bold uppercase tracking-widest text-green-600">FreshMart checkout</p><h2 id="checkout-title" class="mt-1 text-2xl font-extrabold sm:text-3xl">Delivery details</h2><p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Choose where and when your order should arrive.</p></div><button type="button" onclick="closeCheckout()" class="rounded-full p-2 text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800" aria-label="Close checkout">✕</button></div>
     <form id="checkout-form" class="grid gap-5">
-      <div><h3 class="mb-3 font-bold">Contact and address</h3><div class="grid gap-3 sm:grid-cols-2"><label class="checkout-label">Full name<input id="delivery-name" class="checkout-input" autocomplete="name" required placeholder="Name for delivery"/></label><label class="checkout-label">Mobile number<input id="delivery-phone" class="checkout-input" type="tel" autocomplete="tel" inputmode="tel" required placeholder="+91 98765 43210"/></label><label class="checkout-label sm:col-span-2">Street address<input id="delivery-address" class="checkout-input" autocomplete="street-address" required placeholder="House / flat, street, area"/></label><label class="checkout-label">City<input id="delivery-city" class="checkout-input" autocomplete="address-level2" required placeholder="City"/></label><label class="checkout-label">PIN code<input id="delivery-pincode" class="checkout-input" type="text" inputmode="numeric" autocomplete="postal-code" pattern="[0-9]{6}" maxlength="6" required placeholder="6-digit PIN code"/></label></div></div>
-      <div><h3 class="mb-3 font-bold">Choose a delivery time</h3><label class="checkout-label">Available delivery slot<select id="delivery-slot" class="checkout-input" required><option value="" disabled selected>Select a time</option></select></label></div>
+      <div><h3 class="mb-3 font-bold">Contact and address</h3><p class="mb-3 text-xs text-gray-500 dark:text-gray-400">Name and mobile number come from your profile. Change them in Profile.</p><div class="grid gap-3 sm:grid-cols-2"><label class="checkout-label">Full name<input id="delivery-name" class="checkout-input" autocomplete="name" readonly required placeholder="Add your name in Profile"/></label><label class="checkout-label">Mobile number<input id="delivery-phone" class="checkout-input" type="tel" autocomplete="tel" readonly required placeholder="Add your mobile number in Profile"/></label><div class="sm:col-span-2"><label class="checkout-label">Street address<input id="delivery-address" class="checkout-input" autocomplete="street-address" required placeholder="House / flat, street, area"/></label><button id="use-current-location" type="button" class="mt-2 rounded-full border border-green-200 bg-green-50 px-4 py-2 text-sm font-bold text-green-800 hover:bg-green-100 dark:border-green-900 dark:bg-green-950/50 dark:text-green-300">Use my current location</button><p id="location-status" class="mt-1 min-h-5 text-xs text-gray-500 dark:text-gray-400" role="status" aria-live="polite"></p></div><label class="checkout-label sm:col-span-2">City<input id="delivery-city" class="checkout-input" autocomplete="address-level2" required placeholder="City"/></label></div></div>
       <div class="rounded-2xl bg-gray-50 p-4 dark:bg-gray-800"><h3 class="mb-3 font-bold">Order total</h3><div class="space-y-2 text-sm"><div class="flex justify-between"><span class="text-gray-600 dark:text-gray-300">Items subtotal</span><span id="checkout-subtotal">₹0</span></div><div class="flex justify-between"><span class="text-gray-600 dark:text-gray-300">Delivery fee</span><span id="checkout-delivery-fee">₹0</span></div><div class="flex justify-between"><span class="text-gray-600 dark:text-gray-300">Handling fee</span><span id="checkout-handling-fee">₹12</span></div><div class="flex justify-between border-t border-gray-200 pt-2 text-base font-extrabold dark:border-gray-700"><span>Total</span><span id="checkout-grand-total">₹0</span></div></div><p class="mt-2 text-xs text-gray-500 dark:text-gray-400">Delivery is free for orders of ₹1,000 or more. No payment is collected in this preview.</p></div>
       <div class="flex flex-col-reverse gap-3 sm:flex-row"><button type="button" onclick="closeCheckout();openCart()" class="rounded-full border border-gray-300 px-5 py-3 text-sm font-semibold text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800">Back to cart</button><button type="submit" class="flex-1 rounded-full bg-green-600 px-5 py-3 font-bold text-white shadow-md transition hover:bg-green-700">Place order</button></div>
-      <p class="text-center text-xs text-gray-400">Orders are saved to Supabase. Configure the project URL and publishable key to enable checkout.</p>
+      <p class="text-center text-xs text-gray-400">Order details are sent securely to FreshMart. No payment is collected in this preview.</p>
     </form>
   </section>
 
@@ -1391,23 +1416,6 @@ function updateCheckoutSummary() {
   $('#checkout-grand-total').textContent = formatINR(fees.total);
 }
 
-function populateDeliverySlots() {
-  const select = $('#delivery-slot');
-  if (!select) return;
-  const today = new Date();
-  const tomorrow = new Date(today);
-  tomorrow.setDate(today.getDate() + 1);
-  const formatDay = date => new Intl.DateTimeFormat('en-IN', { weekday: 'short', month: 'short', day: 'numeric' }).format(date);
-  const slots = [
-    [`${formatDay(today)} · 2–4 PM`, `${formatDay(today)} · 2–4 PM`],
-    [`${formatDay(today)} · 4–6 PM`, `${formatDay(today)} · 4–6 PM`],
-    [`${formatDay(tomorrow)} · 9–11 AM`, `${formatDay(tomorrow)} · 9–11 AM`],
-    [`${formatDay(tomorrow)} · 11 AM–1 PM`, `${formatDay(tomorrow)} · 11 AM–1 PM`]
-  ];
-  select.replaceChildren(new Option('Select a time', '', true, true));
-  slots.forEach(([label, value]) => select.add(new Option(label, value)));
-}
-
 function openCheckout() {
   if (!cart.length) {
     showToast('Add items to your cart before checkout.', '🛒');
@@ -1425,7 +1433,6 @@ function openCheckout() {
     $('#delivery-phone').value = saved?.phone || profile?.phone || '';
     $('#delivery-address').value = saved?.address || '';
     $('#delivery-city').value = saved?.city || '';
-    $('#delivery-pincode').value = saved?.pincode || '';
   } catch {}
   if (dialog && !dialog.open) dialog.showModal();
 }
@@ -1438,22 +1445,11 @@ function closeCheckout() {
 async function handleCheckoutSubmit(event) {
   event.preventDefault();
   if (!cart.length) return;
-  const cloudConfig = window.FRESHMART_SUPABASE_CONFIG || {};
-  if (!cloudConfig.url || !cloudConfig.publishableKey) {
-    showToast('Supabase is not configured. Add the project URL and publishable key before placing an order.', '⚠️');
-    return;
-  }
-  if (!window.freshmartSupabaseClient) {
-    showToast('FreshMart could not connect to Supabase. Check the project URL and publishable key, then try again.', '⚠️');
-    return;
-  }
   const delivery = {
     name: $('#delivery-name').value.trim(),
     phone: $('#delivery-phone').value.trim(),
     address: $('#delivery-address').value.trim(),
-    city: $('#delivery-city').value.trim(),
-    pincode: $('#delivery-pincode').value.trim(),
-    slot: $('#delivery-slot').value
+    city: $('#delivery-city').value.trim()
   };
   let customerProfile = {};
   try { customerProfile = JSON.parse(localStorage.getItem('freshmart-account-profile') || 'null') || {}; } catch {}
@@ -1474,29 +1470,31 @@ async function handleCheckoutSubmit(event) {
     customerPhone: delivery.phone,
     customerId: customerProfile.id,
     total: fees.total,
-    deliverySlot: delivery.slot,
-    deliveryAddress: `${delivery.address}, ${delivery.city} ${delivery.pincode}`
+    deliverySlot: null,
+    deliveryAddress: `${delivery.address}, ${delivery.city}`
   };
-  try {
+  const cloudConfig = window.FRESHMART_SUPABASE_CONFIG || {};
+  const cloudConfigured = Boolean(cloudConfig.url && cloudConfig.publishableKey);
+  if (cloudConfigured && !window.freshmartSupabaseClient) {
+    showToast('FreshMart could not connect. Your order has not been placed; please try again.', '⚠️');
+    return;
+  }
+  if (window.freshmartSupabaseClient) {
     const { error } = await window.freshmartSupabaseClient.from('orders').insert({
       number: order.number,
       customer_name: order.customerName,
       customer_phone: order.customerPhone,
+      customer_id: window.freshmartCustomerAuthUser?.id || null,
       delivery_address: order.deliveryAddress,
-      delivery_slot: order.deliverySlot,
+      delivery_slot: null,
       items: cart.map(item => ({ id: item.id, name: item.name, qty: item.qty, price: item.price })),
       total: order.total,
       status: order.status
     });
     if (error) {
-      console.error('Could not save FreshMart order to Supabase:', error);
-      showToast('Your order was not placed because Supabase rejected it. Check the browser console and Supabase setup.', '⚠️');
+      showToast('Your order could not sync to FreshMart. Please try again.', '⚠️');
       return;
     }
-  } catch (error) {
-    console.error('Could not connect to Supabase while placing FreshMart order:', error);
-    showToast('Your order was not placed because Supabase could not be reached. Check your connection and try again.', '⚠️');
-    return;
   }
   try {
     localStorage.setItem('freshmart-checkout-details', JSON.stringify(delivery));
@@ -1889,6 +1887,30 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const checkoutForm = $('#checkout-form');
   if (checkoutForm) checkoutForm.addEventListener('submit', handleCheckoutSubmit);
+  $('#use-current-location')?.addEventListener('click', async event => {
+    const button = event.currentTarget;
+    const status = $('#location-status');
+    if (!navigator.geolocation) { status.textContent = 'Location is not available in this browser.'; return; }
+    button.disabled = true;
+    status.textContent = 'Finding your location…';
+    try {
+      const position = await new Promise((resolve, reject) => navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 }));
+      const { latitude, longitude } = position.coords;
+      const response = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(latitude)}&lon=${encodeURIComponent(longitude)}`);
+      if (!response.ok) throw new Error('Could not look up that location. Please enter the address manually.');
+      const result = await response.json();
+      const address = result.address || {};
+      const streetParts = [address.house_number, address.road || address.pedestrian || address.footway, address.neighbourhood || address.suburb].filter(Boolean);
+      $('#delivery-address').value = streetParts.join(', ') || result.display_name || '';
+      $('#delivery-city').value = address.city || address.town || address.village || address.municipality || address.county || '';
+      if (!$('#delivery-address').value || !$('#delivery-city').value) throw new Error('Location found, but the address could not be filled completely. Please finish it manually.');
+      status.textContent = 'Location selected. Check the address and city before placing your order.';
+    } catch (error) {
+      status.textContent = error?.code === 1 ? 'Allow location access in your browser, or enter your address manually.' : (error?.message || 'Could not get your location. Enter the address manually.');
+    } finally {
+      button.disabled = false;
+    }
+  });
 
     // Screen flow is handled by the embedded single-file interface.
 
@@ -1913,12 +1935,14 @@ document.addEventListener('DOMContentLoaded', () => {
 <div id="onefile-profile-screen" class="onefile-screen onefile-profile-screen" aria-label="My profile">
   <header class="profile-topbar"><a class="profile-brand" href="#" onclick="showOneFileScreen('shop');return false;" aria-label="FreshMart home">🛒 Fresh<span>Mart</span></a><button class="profile-back" type="button" onclick="showOneFileScreen('shop')">← Back to shop</button></header>
   <main class="profile-main"><div class="profile-heading"><div class="profile-avatar" id="profile-avatar" aria-hidden="true">F</div><div><p class="profile-eyebrow">FRESHMART CUSTOMER</p><h1>My Profile</h1></div></div>
+    <section class="profile-card" aria-labelledby="customer-auth-title"><div class="profile-card-topline"><h2 id="customer-auth-title">Customer account</h2><span id="customer-auth-badge" class="sample-badge">GUEST</span></div><p id="customer-auth-copy" class="profile-value">Sign in or create an account to save your profile details with Supabase.</p><p id="customer-auth-email" class="customer-auth-email" hidden></p><div class="customer-auth-actions"><button id="customer-auth-open" type="button" class="profile-edit-button">Sign in / Create account</button><button id="customer-auth-signout" type="button" class="profile-back" hidden>Sign out</button></div><p id="customer-auth-status" class="customer-auth-message" role="status" aria-live="polite"></p></section>
     <section class="profile-card" aria-labelledby="personal-info-title"><div class="profile-card-topline"><h2 id="personal-info-title">Name</h2><button type="button" class="profile-edit-button" onclick="openProfileEditor('name')">Edit</button></div><p id="profile-name" class="profile-value">—</p></section>
     <section class="profile-card" aria-labelledby="mobile-title"><div class="profile-card-topline"><h2 id="mobile-title">Mobile number</h2><button type="button" class="profile-edit-button" onclick="openProfileEditor('phone')">Edit</button></div><p id="profile-phone" class="profile-value">—</p></section>
-    <section class="profile-card" aria-labelledby="orders-title"><div class="profile-orders-heading"><div><p class="profile-eyebrow">YOUR PURCHASES</p><h2 id="orders-title">Past Orders</h2></div><span class="sample-badge">PREVIEW</span></div><div id="onefile-past-orders" class="past-orders-list"></div><p class="profile-note">Sample order history for this front-end preview.</p></section>
+    <section class="profile-card" aria-labelledby="orders-title"><div class="profile-orders-heading"><div><p class="profile-eyebrow">YOUR PURCHASES</p><h2 id="orders-title">Past Orders</h2></div><span class="sample-badge">PREVIEW</span></div><div class="past-order-groups"><section class="past-order-group" aria-labelledby="pending-orders-title"><h3 id="pending-orders-title">Pending orders <span id="pending-orders-count" class="past-order-group-count">0</span></h3><div id="pending-orders-list" class="past-orders-list"></div></section><section class="past-order-group" aria-labelledby="completed-orders-title"><h3 id="completed-orders-title">Completed orders <span id="completed-orders-count" class="past-order-group-count">0</span></h3><div id="completed-orders-list" class="past-orders-list"></div></section><section class="past-order-group" aria-labelledby="cancelled-orders-title"><h3 id="cancelled-orders-title">Cancelled orders <span id="cancelled-orders-count" class="past-order-group-count">0</span></h3><div id="cancelled-orders-list" class="past-orders-list"></div></section></div><p class="profile-note">Sample order history for this front-end preview.</p></section>
   </main>
 </div>
 <dialog id="profile-edit-dialog" class="profile-edit-dialog"><form id="profile-edit-form"><h2 id="profile-edit-title" class="text-xl font-extrabold">Edit profile</h2><label id="profile-edit-label" for="profile-edit-value">Name<input id="profile-edit-value" required maxlength="120"/></label><p id="profile-edit-error" class="hidden text-sm text-red-600" role="alert"></p><div class="mt-5 flex justify-end gap-2"><button id="profile-edit-cancel" type="button" class="profile-back">Cancel</button><button type="submit" class="rounded-full bg-green-600 px-5 py-2.5 text-sm font-bold text-white">Save changes</button></div></form></dialog>
+<dialog id="customer-auth-dialog" class="customer-auth-dialog"><form id="customer-auth-form"><div class="profile-card-topline"><div><p class="profile-eyebrow">FRESHMART CUSTOMER</p><h2 id="customer-auth-dialog-title" class="text-2xl font-extrabold">Sign in</h2></div><button id="customer-auth-close" class="profile-back" type="button">Close</button></div><div class="customer-auth-actions"><button id="customer-auth-mode-signin" type="button" class="profile-edit-button">Sign in</button><button id="customer-auth-mode-signup" type="button" class="profile-edit-button">Create account</button></div><label id="customer-auth-name-wrap" hidden>Full name<input id="customer-auth-name" type="text" autocomplete="name" maxlength="120"/></label><label id="customer-auth-phone-wrap" hidden>Mobile number<input id="customer-auth-phone" type="tel" autocomplete="tel" maxlength="40"/></label><label>Email address<input id="customer-auth-email-input" type="email" autocomplete="email" required maxlength="254"/></label><label>Password<input id="customer-auth-password" type="password" autocomplete="current-password" required minlength="6" maxlength="128"/></label><p id="customer-auth-dialog-message" class="customer-auth-message" role="status" aria-live="polite"></p><div class="mt-5 flex justify-end"><button id="customer-auth-submit" type="submit" class="rounded-full bg-green-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-green-700">Sign in</button></div></form></dialog>
 <div id="onefile-product-screen" class="onefile-screen onefile-product-screen" aria-label="Product details">
   <header class="profile-topbar"><a class="profile-brand" href="#" onclick="returnToShop();return false;" aria-label="FreshMart home">🛒 Fresh<span>Mart</span></a><div class="flex items-center gap-2"><button type="button" onclick="openCart()" class="rounded-full bg-green-600 px-4 py-2 text-sm font-bold text-white hover:bg-green-700">🛒 Cart</button><button class="profile-back" type="button" onclick="returnToShop()">← Back to products</button></div></header>
   <main class="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8"><div id="onefile-product-content"></div><section class="mt-12"><div class="mb-5"><p class="text-xs font-bold uppercase tracking-widest text-green-600">More to explore</p><h2 class="mt-1 text-2xl font-extrabold text-gray-900 dark:text-white">Related products</h2></div><div id="onefile-related-products" class="grid grid-cols-2 gap-4 sm:grid-cols-4"></div></section></main>
@@ -1949,7 +1973,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <div class="flex justify-between gap-4 border-t border-gray-200 pt-4 dark:border-gray-700"><span class="font-semibold text-gray-700 dark:text-gray-200">Order total</span><strong id="placed-order-total" class="text-lg text-green-700 dark:text-green-400"></strong></div>
       </div>
       <div class="mt-7 flex flex-wrap justify-center gap-2"><button id="order-page-details" type="button" class="order-action-button">Order details</button><button id="order-page-track" type="button" class="order-action-button">Track order</button><button type="button" onclick="returnToShop()" class="rounded-full bg-green-600 px-7 py-3 font-bold text-white shadow-md transition hover:bg-green-700">Continue shopping</button></div>
-      <p class="mt-4 text-xs text-gray-400">Your order was saved to Supabase and is also available in this browser.</p>
+      <p class="mt-4 text-xs text-gray-400">Front-end preview only. The order is saved in this browser and is not sent to a store.</p>
     </section>
   </main>
 </div>
@@ -1983,35 +2007,35 @@ document.addEventListener('DOMContentLoaded', () => {
       let profile = {};
       try { profile = JSON.parse(localStorage.getItem('freshmart-account-profile') || 'null') || {}; } catch {}
       window.renderOneFileProfile(profile);
-      document.querySelector('#onefile-profile-screen')?.classList.add('is-active');
+      document.querySelector('#onefile-profile-screen').classList.add('is-active');
       return;
     }
     if (screen === 'product') {
       window.renderOneFileProductDetail(window.oneFileSelectedProductId);
-      document.querySelector('#onefile-product-screen')?.classList.add('is-active');
+      document.querySelector('#onefile-product-screen').classList.add('is-active');
       return;
     }
     if (screen === 'category') {
       window.renderOneFileCategoryPage(window.oneFileSelectedCategory);
-      document.querySelector('#onefile-category-screen')?.classList.add('is-active');
+      document.querySelector('#onefile-category-screen').classList.add('is-active');
       return;
     }
     if (screen === 'search') {
       window.renderOneFileSearchPage(window.oneFileSearchQuery);
-      document.querySelector('#onefile-search-screen')?.classList.add('is-active');
+      document.querySelector('#onefile-search-screen').classList.add('is-active');
       return;
     }
     if (screen === 'order') {
       window.renderOneFileOrderPage(window.oneFileSelectedOrderId);
-      document.querySelector('#onefile-order-screen')?.classList.add('is-active');
+      document.querySelector('#onefile-order-screen').classList.add('is-active');
       return;
     }
     if (screen === 'cancel') {
       window.renderOneFileCancelPage(window.oneFileCancelOrderNumber);
-      document.querySelector('#onefile-cancel-screen')?.classList.add('is-active');
+      document.querySelector('#onefile-cancel-screen').classList.add('is-active');
       return;
     }
-    document.body.classList.remove('product-page-route');
+    document.querySelector('#onefile-shop-screen').classList.add('is-active');
   };
 
   try {
@@ -2270,14 +2294,31 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('profile-name').textContent = name;
     document.getElementById('profile-phone').textContent = profile?.phone || 'Mobile number not added';
     document.getElementById('profile-avatar').textContent = name.trim().charAt(0).toUpperCase() || 'F';
-    const list = document.getElementById('onefile-past-orders');
-    list.replaceChildren();
+    const orderLists = {
+      pending: document.getElementById('pending-orders-list'),
+      completed: document.getElementById('completed-orders-list'),
+      cancelled: document.getElementById('cancelled-orders-list')
+    };
+    Object.values(orderLists).forEach(list => list.replaceChildren());
     const savedOrders = readStoredOrders().map(order => ({ ...order, sample: false }));
     const samplesWithOverrides = demoOrders.map(order => {
       const override = readSampleStatusOverrides()[order.number];
       return { ...order, status: typeof override === 'string' ? override : override?.status || order.status, cancellationReasons: override?.cancellationReasons || [] };
     });
-    [...savedOrders, ...samplesWithOverrides].forEach(order => {
+    const accountUser = window.freshmartCustomerAuthUser;
+    const remoteOrders = Array.isArray(window.freshmartRemoteCustomerOrders) ? window.freshmartRemoteCustomerOrders : [];
+    const accountOrders = accountUser ? [
+      ...remoteOrders,
+      ...savedOrders.filter(order => order.customerId === accountUser.id && !remoteOrders.some(remote => remote.number === order.number))
+    ] : [...savedOrders, ...samplesWithOverrides];
+    document.querySelector('#orders-title')?.closest('.profile-card')?.querySelector('.sample-badge')?.replaceChildren(document.createTextNode(accountUser ? 'YOUR ACCOUNT' : 'PREVIEW'));
+    document.querySelector('#orders-title')?.closest('.profile-card')?.querySelector('.profile-note')?.replaceChildren(document.createTextNode(accountUser ? 'Orders placed while signed in are saved to your Supabase account.' : 'Sample order history for this front-end preview.'));
+    const allOrders = accountOrders;
+    const groupCounts = { pending: 0, completed: 0, cancelled: 0 };
+    allOrders.forEach(order => {
+      const statusKey = normalizedStatus(order);
+      const group = statusKey === 'cancelled' ? 'cancelled' : ['delivered', 'completed'].includes(statusKey) ? 'completed' : 'pending';
+      groupCounts[group]++;
       const card = document.createElement('article'); card.className = 'past-order'; card.dataset.orderNumber = order.number;
       const main = document.createElement('div'); main.className = 'past-order-main';
       const heading = document.createElement('div'); heading.className = 'past-order-head';
@@ -2298,7 +2339,14 @@ document.addEventListener('DOMContentLoaded', () => {
       } else if (canCancelOrder(order)) {
         actions.append(makeActionButton('Cancel order', () => window.cancelOrder(order.number), 'is-danger'));
       }
-      main.append(heading, items, actions); card.append(main); list.append(card);
+      main.append(heading, items, actions); card.append(main); orderLists[group].append(card);
+    });
+    Object.entries(groupCounts).forEach(([group, count]) => {
+      document.getElementById(`${group}-orders-count`).textContent = String(count);
+      if (!count) {
+        const empty = document.createElement('p'); empty.className = 'past-order-empty'; empty.textContent = 'No orders yet.';
+        orderLists[group].append(empty);
+      }
     });
   };
   let editingProfileField = 'name';
@@ -2339,8 +2387,8 @@ document.addEventListener('DOMContentLoaded', () => {
     window.renderOneFileProfile(profile);
     document.getElementById('profile-edit-dialog').close();
     showToast('Profile updated.', '✓');
+    if (window.persistFreshMartCustomerProfile) void window.persistFreshMartCustomerProfile(profile);
   });
-
 })();
 </script>
 <script>
@@ -2357,6 +2405,198 @@ window.addEventListener('storage', event => {
     window.renderOneFileOrderPage(window.oneFileSelectedOrderId);
   }
 });
+</script>
+<script>
+(() => {
+  const client = window.freshmartSupabaseClient || null;
+  const byId = id => document.getElementById(id);
+  const dialog = byId('customer-auth-dialog');
+  const form = byId('customer-auth-form');
+  let authMode = 'signin';
+  let signedInUser = null;
+  window.freshmartCustomerAuthUser = null;
+  window.freshmartRemoteCustomerOrders = [];
+
+  function setMessage(element, message, type = '') {
+    if (!element) return;
+    element.textContent = message || '';
+    element.classList.toggle('is-error', type === 'error');
+    element.classList.toggle('is-success', type === 'success');
+  }
+
+  function readLocalProfile() {
+    try { return JSON.parse(localStorage.getItem('freshmart-account-profile') || 'null') || {}; }
+    catch { return {}; }
+  }
+
+  function showGuest(message = '') {
+    signedInUser = null;
+    window.freshmartCustomerAuthUser = null;
+    window.freshmartRemoteCustomerOrders = [];
+    byId('customer-auth-badge').textContent = 'GUEST';
+    byId('customer-auth-copy').textContent = client
+      ? 'Sign in or create an account to save your profile details with Supabase.'
+      : 'Customer sign-in needs the Supabase connection settings to load.';
+    byId('customer-auth-email').hidden = true;
+    byId('customer-auth-open').hidden = !client;
+    byId('customer-auth-signout').hidden = true;
+    setMessage(byId('customer-auth-status'), message, message ? 'error' : '');
+    if (typeof window.renderOneFileProfile === 'function') window.renderOneFileProfile({});
+  }
+
+  async function loadCustomerUser(user) {
+    if (!user) { showGuest(); return false; }
+    const { data: profile, error } = await client.from('profiles')
+      .select('role, full_name, phone').eq('id', user.id).maybeSingle();
+    if (error || !profile) {
+      showGuest(error?.message || 'Customer profile row is missing. Run the customer profile SQL setup, then sign in again.');
+      return false;
+    }
+    signedInUser = user;
+    window.freshmartCustomerAuthUser = user;
+    const { data: orderRows, error: ordersError } = await client.from('orders').select('*')
+      .eq('customer_id', user.id).order('created_at', { ascending: false });
+    if (ordersError) {
+      window.freshmartRemoteCustomerOrders = [];
+      setMessage(byId('customer-auth-status'), `Signed in, but order history could not load: ${ordersError.message}`, 'error');
+    } else {
+      window.freshmartRemoteCustomerOrders = (orderRows || []).map(row => {
+        const created = new Date(row.created_at);
+        const items = Array.isArray(row.items) ? row.items : [];
+        return {
+          number: row.number,
+          createdAt: row.created_at,
+          date: Number.isNaN(created.getTime()) ? 'Date unavailable' : created.toLocaleDateString('en-IN', { day:'numeric', month:'short', year:'numeric' }),
+          status: row.status || 'Pending',
+          items: items.map(item => `${item.name || 'Item'} × ${item.qty || 1}`).join(', '),
+          cartItems: items.map(item => ({ id:item.id, qty:item.qty || 1 })),
+          total: Number(row.total) || 0,
+          deliverySlot: row.delivery_slot || null,
+          deliveryAddress: row.delivery_address || '',
+          customerId: user.id,
+          remote: true
+        };
+      });
+    }
+    const metadata = user.user_metadata || {};
+    const local = readLocalProfile();
+    const accountProfile = {
+      id: user.id,
+      email: user.email || '',
+      name: profile.full_name || metadata.full_name || local.name || '',
+      phone: profile.phone || metadata.phone || local.phone || ''
+    };
+    try { localStorage.setItem('freshmart-account-profile', JSON.stringify(accountProfile)); } catch {}
+    if (typeof window.renderOneFileProfile === 'function') window.renderOneFileProfile(accountProfile);
+    byId('customer-auth-badge').textContent = profile.role === 'admin' ? 'ADMIN ACCOUNT' : 'SIGNED IN';
+    byId('customer-auth-copy').textContent = 'Your customer account is connected to Supabase.';
+    byId('customer-auth-email').textContent = user.email || 'Signed-in account';
+    byId('customer-auth-email').hidden = false;
+    byId('customer-auth-open').hidden = true;
+    byId('customer-auth-signout').hidden = false;
+    setMessage(byId('customer-auth-status'), '', '');
+    return true;
+  }
+
+  async function persistProfile(profile) {
+    if (!client || !signedInUser) return;
+    const { error } = await client.from('profiles').update({
+      full_name: String(profile.name || '').trim(),
+      phone: String(profile.phone || '').trim()
+    }).eq('id', signedInUser.id);
+    if (error) setMessage(byId('customer-auth-status'), `Could not save profile to Supabase: ${error.message}`, 'error');
+    else setMessage(byId('customer-auth-status'), 'Profile saved to Supabase.', 'success');
+  }
+  window.persistFreshMartCustomerProfile = persistProfile;
+
+  function setMode(mode) {
+    authMode = mode === 'signup' ? 'signup' : 'signin';
+    const isSignup = authMode === 'signup';
+    byId('customer-auth-dialog-title').textContent = isSignup ? 'Create customer account' : 'Sign in';
+    byId('customer-auth-submit').textContent = isSignup ? 'Create account' : 'Sign in';
+    byId('customer-auth-name-wrap').hidden = !isSignup;
+    byId('customer-auth-phone-wrap').hidden = !isSignup;
+    byId('customer-auth-name').required = isSignup;
+    byId('customer-auth-phone').required = isSignup;
+    byId('customer-auth-password').autocomplete = isSignup ? 'new-password' : 'current-password';
+    setMessage(byId('customer-auth-dialog-message'), '', '');
+  }
+
+  byId('customer-auth-open')?.addEventListener('click', () => {
+    setMode('signin');
+    if (!dialog.open) dialog.showModal();
+  });
+  byId('customer-auth-mode-signin')?.addEventListener('click', () => setMode('signin'));
+  byId('customer-auth-mode-signup')?.addEventListener('click', () => setMode('signup'));
+  byId('customer-auth-close')?.addEventListener('click', () => dialog.close());
+
+  form?.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (!client) {
+      setMessage(byId('customer-auth-dialog-message'), 'Supabase did not load. Refresh the page and check supabase-config.js.', 'error');
+      return;
+    }
+    const button = byId('customer-auth-submit');
+    const email = byId('customer-auth-email-input').value.trim();
+    const password = byId('customer-auth-password').value;
+    button.disabled = true;
+    setMessage(byId('customer-auth-dialog-message'), authMode === 'signup' ? 'Creating account…' : 'Signing in…');
+    try {
+      let result;
+      if (authMode === 'signup') {
+        result = await client.auth.signUp({
+          email,
+          password,
+          options: { data: {
+            full_name: byId('customer-auth-name').value.trim(),
+            phone: byId('customer-auth-phone').value.trim()
+          } }
+        });
+        if (result.error) throw result.error;
+        if (!result.data.session) {
+          setMode('signin');
+          byId('customer-auth-email-input').value = email;
+          setMessage(byId('customer-auth-dialog-message'), 'Account created. Check your email to confirm it, then sign in.', 'success');
+          return;
+        }
+      } else {
+        result = await client.auth.signInWithPassword({ email, password });
+        if (result.error) throw result.error;
+      }
+      const ok = await loadCustomerUser(result.data.user);
+      if (!ok) return;
+      const saved = readLocalProfile();
+      if (saved.name || saved.phone) await persistProfile(saved);
+      setMessage(byId('customer-auth-status'), 'Signed in successfully.', 'success');
+      dialog.close();
+      form.reset();
+    } catch (error) {
+      setMessage(byId('customer-auth-dialog-message'), error?.message || 'Could not sign in. Please try again.', 'error');
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  byId('customer-auth-signout')?.addEventListener('click', async () => {
+    if (!client) return;
+    const { error } = await client.auth.signOut();
+    if (error) { setMessage(byId('customer-auth-status'), error.message, 'error'); return; }
+    try { localStorage.removeItem('freshmart-account-profile'); } catch {}
+    showGuest('You are signed out.');
+  });
+
+  if (!client) {
+    showGuest();
+    setMessage(byId('customer-auth-status'), 'Supabase is not configured or its client script did not load.', 'error');
+    return;
+  }
+  client.auth.getSession().then(({ data, error }) => {
+    if (error) showGuest(error.message);
+    else if (data.session?.user) void loadCustomerUser(data.session.user);
+    else showGuest();
+  });
+})();
 </script></body>
 </html>
+
 

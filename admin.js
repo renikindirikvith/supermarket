@@ -7,10 +7,6 @@
   const cloudConfigured = Boolean(cloudConfig.url && cloudConfig.publishableKey);
   const supabaseClient = window.freshmartSupabaseClient || null;
   let remoteOrders = null;
-  let ownerPreviewSession = false;
-  const OWNER_EMAIL = 'owner@freshmart.com';
-  const OWNER_PASSWORD = 'Owner@123';
-  const OWNER_SESSION_KEY = 'freshmart-owner-session';
   const money = value => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }).format(Number(value) || 0);
   const samples = [
     { number:'FM-DEMO-001', createdAt:new Date(Date.now()-5*60*1000).toISOString(), date:new Intl.DateTimeFormat('en-IN',{day:'numeric',month:'short',year:'numeric'}).format(new Date(Date.now()-5*60*1000)), status:'Pending', customerName:'Preview customer', customerPhone:'Mobile number not added', items:'Fuji Apples (4 pack) × 1, Baby Spinach 250g × 1', total:612.5, deliverySlot:'Today · 4–6 PM', deliveryAddress:'New York 10001', sample:true },
@@ -120,7 +116,18 @@
     render();
   }
   function openDetails(order) {
-    $('#order-details').innerHTML = `<p class="eyebrow">ORDER DETAILS</p><h2 class="detail-title">${escapeHtml(order.number)}</h2>${statusMarkup(order.status)}<div class="detail-grid"><div class="detail-item"><small>Customer</small><strong>${escapeHtml(order.customerName || 'Customer')}</strong></div><div class="detail-item"><small>Mobile</small><strong>${escapeHtml(order.customerPhone || 'Not provided')}</strong></div><div class="detail-item"><small>Delivery time</small><strong>${escapeHtml(order.deliverySlot || 'Not selected')}</strong></div><div class="detail-item"><small>Order total</small><strong>${money(order.total)}</strong></div><div class="detail-item" style="grid-column:1/-1"><small>Delivery address</small><strong>${escapeHtml(order.deliveryAddress || 'Not provided')}</strong></div></div><p class="detail-products"><b>Items</b><br>${escapeHtml(order.items || 'Items unavailable')}</p>`;
+    const steps = ['Pending', 'Confirmed', 'Processing', 'Packed', 'Out for delivery', 'Delivered', 'Completed'];
+    const current = normalize(order.status);
+    const currentIndex = steps.findIndex(step => normalize(step) === current);
+    const timeline = current === 'cancelled'
+      ? `<div class="order-timeline"><h3>Order timeline</h3><p class="timeline-cancelled">Order cancelled</p></div>`
+      : `<div class="order-timeline"><h3>Order timeline</h3><ol>${steps.map((step, index) => `<li class="${index <= currentIndex ? 'is-reached' : ''} ${index === currentIndex ? 'is-current' : ''}"><span class="timeline-dot"></span><span>${escapeHtml(step)}</span>${index === currentIndex ? '<b>Current</b>' : ''}${index > currentIndex ? `<button type="button" data-timeline-status="${escapeHtml(step)}">Set status</button>` : ''}</li>`).join('')}</ol></div>`;
+    $('#order-details').innerHTML = `<p class="eyebrow">ORDER DETAILS</p><h2 class="detail-title">${escapeHtml(order.number)}</h2>${statusMarkup(order.status)}<div class="detail-grid"><div class="detail-item"><small>Customer</small><strong>${escapeHtml(order.customerName || 'Customer')}</strong></div><div class="detail-item"><small>Mobile</small><strong>${escapeHtml(order.customerPhone || 'Not provided')}</strong></div><div class="detail-item"><small>Delivery window</small><strong>${escapeHtml(order.deliverySlot || 'Not scheduled')}</strong></div><div class="detail-item"><small>Order total</small><strong>${money(order.total)}</strong></div><div class="detail-item" style="grid-column:1/-1"><small>Delivery address</small><strong>${escapeHtml(order.deliveryAddress || 'Not provided')}</strong></div></div><p class="detail-products"><b>Items</b><br>${escapeHtml(order.items || 'Items unavailable')}</p>${timeline}`;
+    $('#order-details').querySelectorAll('[data-timeline-status]').forEach(button => button.addEventListener('click', async () => {
+      button.disabled = true;
+      await saveStatus(order, button.dataset.timelineStatus);
+      $('#order-dialog').close();
+    }));
     $('#order-dialog').showModal();
   }
   function buildBarChart(container, orders, days) {
@@ -331,40 +338,28 @@
       .subscribe();
   }
 
-  function unlockOwnerPreview() {
-    ownerPreviewSession = true;
+  if (supabaseClient) {
+    $('#admin-sign-out').addEventListener('click', async () => {
+      await supabaseClient.auth.signOut();
+      window.location.reload();
+    });
+    $('#admin-auth-form').addEventListener('submit', async event => {
+      event.preventDefault();
+      $('#admin-login-button').disabled = true;
+      $('#admin-auth-message').textContent = 'Signing in…';
+      const { error } = await supabaseClient.auth.signInWithPassword({ email: $('#admin-email').value.trim(), password: $('#admin-password').value });
+      $('#admin-login-button').disabled = false;
+      if (error) { $('#admin-auth-message').textContent = error.message; return; }
+      await unlockAdmin();
+    });
+    supabaseClient.auth.getSession().then(async ({ data }) => {
+      if (data.session) await unlockAdmin();
+    });
+    window.setInterval(() => { if (!document.body.classList.contains('admin-locked')) void refreshRemoteOrders(); }, 15000);
+  } else if (!cloudConfigured) {
     document.body.classList.remove('admin-locked');
-    $('#admin-auth-screen').hidden = true;
-    $('#admin-user-label').textContent = 'Owner';
-    $('#admin-source-label').textContent = 'Local owner preview';
-    $('#admin-mode-pill').innerHTML = '<i></i> Owner preview';
-    $('#admin-sign-out').hidden = false;
-    $('#notice-title').textContent = 'Owner preview mode';
-    $('#notice-copy').textContent = 'Supabase is unavailable, so this owner session uses browser-local demo data. Product and inventory changes remain in this browser.';
-    remoteOrders = null;
-    render();
-  }
-
-  $('#admin-sign-out').addEventListener('click', () => {
-    localStorage.removeItem(OWNER_SESSION_KEY);
-    ownerPreviewSession = false;
-    window.location.reload();
-  });
-
-  $('#admin-auth-form').addEventListener('submit', event => {
-    event.preventDefault();
-    const email = $('#admin-email').value.trim().toLowerCase();
-    const password = $('#admin-password').value;
-    if (email === 'owner@freshmart.com' && password === 'Owner@123') {
-      localStorage.setItem(OWNER_SESSION_KEY, 'owner');
-      unlockOwnerPreview();
-      return;
-    }
-    $('#admin-auth-message').textContent = 'Owner credentials required. Access denied.';
-  });
-
-  if (localStorage.getItem(OWNER_SESSION_KEY) === 'owner') {
-    unlockOwnerPreview();
+  } else {
+    $('#admin-auth-message').textContent = 'Supabase could not start. Admin access remains locked.';
   }
 
   render();
