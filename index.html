@@ -1424,7 +1424,6 @@ function openCheckout() {
   closeCart();
   const dialog = $('#checkout-dialog');
   $('#checkout-form-view').classList.remove('hidden');
-  populateDeliverySlots();
   updateCheckoutSummary();
   try {
     const profile = JSON.parse(localStorage.getItem('freshmart-account-profile') || 'null');
