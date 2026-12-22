@@ -1444,6 +1444,16 @@ function closeCheckout() {
 async function handleCheckoutSubmit(event) {
   event.preventDefault();
   if (!cart.length) return;
+  const checkoutForm = event.currentTarget;
+  if (checkoutForm.dataset.submitting === 'true') return;
+  checkoutForm.dataset.submitting = 'true';
+  const submitButton = checkoutForm.querySelector('button[type="submit"]');
+  const originalButtonText = submitButton?.textContent || 'Place order';
+  if (submitButton) { submitButton.disabled = true; submitButton.textContent = 'Placing order…'; }
+  const unlockSubmit = () => {
+    checkoutForm.dataset.submitting = 'false';
+    if (submitButton) { submitButton.disabled = false; submitButton.textContent = originalButtonText; }
+  };
   const delivery = {
     name: $('#delivery-name').value.trim(),
     phone: $('#delivery-phone').value.trim(),
@@ -1469,31 +1479,59 @@ async function handleCheckoutSubmit(event) {
     customerPhone: delivery.phone,
     customerId: customerProfile.id,
     total: fees.total,
-    deliverySlot: null,
+    deliverySlot: 'Not scheduled',
     deliveryAddress: `${delivery.address}, ${delivery.city}`
   };
   const cloudConfig = window.FRESHMART_SUPABASE_CONFIG || {};
   const cloudConfigured = Boolean(cloudConfig.url && cloudConfig.publishableKey);
   if (cloudConfigured && !window.freshmartSupabaseClient) {
     showToast('FreshMart could not connect. Your order has not been placed; please try again.', '⚠️');
+    unlockSubmit();
     return;
   }
   if (window.freshmartSupabaseClient) {
-    const { error } = await window.freshmartSupabaseClient.from('orders').insert({
+    const orderPayload = {
       number: order.number,
+      order_number: order.number,
       customer_name: order.customerName,
       customer_phone: order.customerPhone,
       customer_id: window.freshmartCustomerAuthUser?.id || null,
       delivery_address: order.deliveryAddress,
-      delivery_slot: null,
+      delivery_slot: 'Not scheduled',
+      items_summary: order.items,
       items: cart.map(item => ({ id: item.id, name: item.name, qty: item.qty, price: item.price })),
       total: order.total,
       status: order.status
-    });
+    };
+    let { error } = await window.freshmartSupabaseClient.from('orders').insert(orderPayload);
+    let accountLinkPending = false;
+    if (error && /customer_id|order_number|items_summary|schema cache|column .* does not exist|could not find the .* column/i.test(error.message || '')) {
+      const without = (...keys) => Object.fromEntries(Object.entries(orderPayload).filter(([key]) => !keys.includes(key)));
+      const variants = [
+        without('customer_id'),
+        without('order_number'),
+        without('items_summary'),
+        without('order_number', 'items_summary'),
+        without('customer_id', 'order_number', 'items_summary'),
+        without('number', 'customer_id'),
+        without('number', 'customer_id', 'items_summary')
+      ];
+      for (const variant of variants) {
+        const retry = await window.freshmartSupabaseClient.from('orders').insert(variant);
+        error = retry.error;
+        if (!error) {
+          accountLinkPending = !Object.prototype.hasOwnProperty.call(variant, 'customer_id');
+          break;
+        }
+        if (!/customer_id|order_number|items_summary|schema cache|column .* does not exist|could not find the .* column/i.test(error.message || '')) break;
+      }
+    }
     if (error) {
-      showToast('Your order could not sync to FreshMart. Please try again.', '⚠️');
+      showToast(`Order was not placed: ${error.message}`, '⚠️');
+      unlockSubmit();
       return;
     }
+    if (accountLinkPending) showToast('Order placed. Run customer-profile-setup.sql to link orders to customer accounts.', 'ℹ️');
   }
   try {
     localStorage.setItem('freshmart-checkout-details', JSON.stringify(delivery));
@@ -2463,7 +2501,7 @@ window.addEventListener('storage', event => {
         const created = new Date(row.created_at);
         const items = Array.isArray(row.items) ? row.items : [];
         return {
-          number: row.number,
+          number: row.number || row.order_number,
           createdAt: row.created_at,
           date: Number.isNaN(created.getTime()) ? 'Date unavailable' : created.toLocaleDateString('en-IN', { day:'numeric', month:'short', year:'numeric' }),
           status: row.status || 'Pending',

@@ -20,10 +20,11 @@ create policy "Users can update own profile details"
 
 -- Link signed-in customer orders to their Auth account and allow them to read only their own.
 alter table public.orders add column if not exists customer_id uuid references auth.users(id) on delete set null;
+alter table public.orders add column if not exists items_summary text not null default '';
 alter table public.orders alter column delivery_slot drop not null;
 create index if not exists orders_customer_created_idx on public.orders (customer_id, created_at desc);
 
-grant insert (number, customer_name, customer_phone, delivery_address, delivery_slot, customer_id, items, total, status)
+grant insert (number, customer_name, customer_phone, delivery_address, delivery_slot, customer_id, items_summary, items, total, status)
   on table public.orders to anon, authenticated;
 
 drop policy if exists "Visitors can submit pending orders" on public.orders;

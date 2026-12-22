@@ -40,6 +40,7 @@ create table if not exists public.orders (
   delivery_address text not null check (length(trim(delivery_address)) between 5 and 500),
   delivery_slot text check (delivery_slot is null or length(trim(delivery_slot)) between 1 and 120),
   customer_id uuid references auth.users(id) on delete set null,
+  items_summary text not null default '',
   items jsonb not null check (jsonb_typeof(items) = 'array' and jsonb_array_length(items) between 1 and 100),
   total numeric(12,2) not null check (total >= 0),
   status text not null default 'Pending' check (status in ('Pending','Confirmed','Processing','Packed','Out for delivery','Delivered','Completed','Cancelled')),
@@ -51,6 +52,7 @@ create index if not exists orders_created_at_desc_idx on public.orders (created_
 create index if not exists orders_status_idx on public.orders (status);
 alter table public.orders alter column delivery_slot drop not null;
 alter table public.orders add column if not exists customer_id uuid references auth.users(id) on delete set null;
+alter table public.orders add column if not exists items_summary text not null default '';
 create index if not exists orders_customer_created_idx on public.orders (customer_id, created_at desc);
 
 create or replace function private.set_order_updated_at()
@@ -74,7 +76,7 @@ revoke all on table public.profiles from anon, authenticated;
 revoke all on table public.orders from anon, authenticated;
 grant select on table public.profiles to authenticated;
 grant update (full_name, phone) on table public.profiles to authenticated;
-grant insert (number, customer_name, customer_phone, delivery_address, delivery_slot, customer_id, items, total, status) on public.orders to anon, authenticated;
+grant insert (number, customer_name, customer_phone, delivery_address, delivery_slot, customer_id, items_summary, items, total, status) on public.orders to anon, authenticated;
 grant select, update on table public.orders to authenticated;
 
 drop policy if exists "Users can read own profile or admins can read profiles" on public.profiles;

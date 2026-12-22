@@ -284,7 +284,7 @@
     const created = new Date(row.created_at);
     return {
       id: row.id,
-      number: row.number,
+      number: row.number || row.order_number,
       createdAt: row.created_at,
       date: Number.isNaN(created.getTime()) ? 'Date unavailable' : created.toLocaleDateString('en-IN', { day:'numeric', month:'short', year:'numeric' }),
       status: row.status,
